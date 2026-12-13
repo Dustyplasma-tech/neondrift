@@ -119,6 +119,10 @@
   <button id="codeBtn" class="alt" style="font-size:14px;padding:6px 16px">🔑 Code</button>
   <button id="adminBtn" class="hidden" style="font-size:15px;padding:7px 18px;background:linear-gradient(#ff5a78,#b3001e);color:#fff">🛡️ Admin Panel</button>
   <p class="sub" id="menuInfo"></p>
+  <div style="position:fixed;right:20px;bottom:8px;text-align:right;font:12px monospace;color:#8a8fb5;opacity:0.85">
+    <div style="font-style:italic">Made by Lukas, someone who has passion about Da Game.</div>
+    <div id="versionTag"></div>
+  </div>
 </div>
 
 <div id="skins" class="overlay hidden">
@@ -206,6 +210,11 @@
 
 <div id="adminPanel" class="overlay hidden" style="overflow-y:auto;justify-content:flex-start;padding-top:20px">
   <h2 style="color:#ff3d6e">🛡️ Admin Panel</h2>
+  <div class="adminBox" style="border-color:#ffd23f" id="ownerLoginBox">
+    <h3 style="color:#ffd23f">🔐 Online owner login</h3>
+    <button id="ownerLoginBtn" style="font-size:15px;padding:7px 16px">Log in with Google</button><br>
+    <small id="ownerLoginInfo" style="color:#aaa"></small>
+  </div>
   <div class="adminBox" style="border-color:#ffd23f">
     <h3 style="color:#ffd23f">✨ Invincible</h3>
     <button id="invincibleBtn" style="font-size:15px;padding:7px 16px"></button><br>
@@ -228,7 +237,7 @@
       </select>
     </div>
   </div>
-  <div class="adminBox">
+  <div class="adminBox" id="gbanBox">
     <h3>🌍 Global ban (players everywhere)</h3>
     <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
       <input id="gbanWho" maxlength="16" placeholder="Name or player ID" class="adminIn" style="width:170px" autocomplete="off">
@@ -241,15 +250,7 @@
       <button id="gbanBtn" style="font-size:15px;padding:7px 14px">🔨 Ban</button>
     </div>
     <div id="gbanList" style="margin:8px 0"></div>
-    <small style="color:#aaa">Ban opens a GitHub page: click <b>Submit new issue</b> there. It works everywhere about a minute later.</small>
-  </div>
-  <div class="adminBox">
-    <h3>📥 Add a player's score code</h3>
-    <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
-      <input id="scoreCodeIn" placeholder="NDS1-..." class="adminIn" style="width:240px" autocomplete="off">
-      <button id="scoreCodeBtn" style="font-size:15px;padding:7px 14px">Add to leaderboard</button>
-    </div>
-    <small style="color:#aaa">For players without a GitHub account who sent you their code.</small>
+    <small style="color:#aaa">Works on every device the next time the player opens the game.</small>
   </div>
   <div class="adminBox">
     <h3>🏁 Set level</h3>
@@ -412,32 +413,42 @@ const ZONES2 = [
 // ---------- Saved progress ----------
 // Everything is saved in the browser, so it is still there next time.
 // Each player profile on this device has its own save.
-// ---------- Online (works with GitHub only) ----------
-// The online files (leaderboard.json, gifts.json, bans.json) live in your GitHub repository.
-// Players send scores (and the owner sends gifts and bans) as GitHub issues; the
-// GitHub Action in .github/workflows/neondrift.yml puts them into the files.
-const GITHUB_REPO = "Dustyplasma-tech/neondrift";   // used when the game isn't opened from github.io
-function repoName() {
-  const h = location.hostname;
-  if (h.endsWith(".github.io")) {
-    const owner = h.split(".")[0], first = location.pathname.split("/")[1];
-    return owner + "/" + (first && !first.includes(".") ? first : h);
-  }
-  return GITHUB_REPO;
+// ---------- Version ----------
+// Change this every time you publish a new version.
+const GAME_VERSION = "1.0.1";
+
+// ---------- Online (Firebase) ----------
+// Paste the firebaseConfig from your Firebase project here to turn on the global
+// leaderboard, online gifts and online bans. Leave it as null to play offline.
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD8ORMt1kJraJEulejGfI8rAfSci7ZESXk",
+  authDomain: "neondrift-8888.firebaseapp.com",
+  projectId: "neondrift-8888",
+  storageBucket: "neondrift-8888.firebasestorage.app",
+  messagingSenderId: "223957208611",
+  appId: "1:223957208611:web:d46299b8a6af98b436eb96",
+};
+const FIREBASE_SDK = window.FIREBASE_SDK || "https://www.gstatic.com/firebasejs/13.5.0/";
+let FB = null, fbStarting = null;
+function onlineOn() { return !!FIREBASE_CONFIG; }
+// connect to Firebase (players get a free anonymous account automatically, no sign-up)
+function fbStart() {
+  if (!onlineOn()) return Promise.resolve(null);
+  if (!fbStarting) fbStarting = (async () => {
+    const [A, Au, F] = await Promise.all(["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(f => import(FIREBASE_SDK + f)));
+    const app = A.initializeApp(FIREBASE_CONFIG);
+    const auth = Au.getAuth(app), db = F.getFirestore(app);
+    if (window.FIREBASE_EMULATOR) { Au.connectAuthEmulator(auth, "http://127.0.0.1:9099"); F.connectFirestoreEmulator(db, "127.0.0.1", 8085); }
+    await auth.authStateReady();
+    if (!auth.currentUser) await Au.signInAnonymously(auth);
+    FB = { Au, F, auth, db };
+    return FB;
+  })().catch(e => { console.warn("Online is not available:", e); fbStarting = null; return null; });
+  return fbStarting;
 }
-// read an online file: newest copy straight from GitHub, or the copy next to the game
-function fetchOnline(file) {
-  const fresh = "?t=" + Date.now();
-  return fetch(`https://raw.githubusercontent.com/${repoName()}/main/${file}${fresh}`, { cache: "no-store" })
-    .then(r => { if (!r.ok) throw 0; return r.json(); })
-    .catch(() => fetch(file + fresh, { cache: "no-store" }).then(r => r.ok ? r.json() : null))
-    .catch(() => null);
-}
-// open a new GitHub issue page, filled in and ready to submit
-function openIssue(title, body) {
-  window.open(`https://github.com/${repoName()}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`, "_blank");
-}
-function packCode(prefix, obj) { return prefix + btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }
+// each player profile has its own leaderboard entry: <online account>_<player ID>
+function myScoreId() { return FB && FB.auth.currentUser ? FB.auth.currentUser.uid + "_" + save.pid : ""; }
+function ownerSignedIn() { return !!(FB && FB.auth.currentUser && FB.auth.currentUser.email && save.owner); }
 const PROFILES_KEY = "neonDriftProfiles";
 let profiles = JSON.parse(localStorage.getItem(PROFILES_KEY) || "null");
 if (!profiles) {
@@ -739,32 +750,41 @@ const BOARDS = [
     show: sv => `${1 + (sv.unlocked || []).filter(u => u.startsWith("skin:")).length} skins` },
 ];
 let board = "diamonds";
-let lbScope = "global";
-function onlineOn() { return true; }
+let lbScope = FIREBASE_CONFIG ? "global" : "device";
 function skinCount(sv) { return 1 + (sv.unlocked || []).filter(u => u.startsWith("skin:")).length; }
-// my score as a code (players send it as a GitHub issue, or give it to the owner)
-function myScoreCode() {
-  return packCode("NDS1-", { pid: save.pid, name: String(save.name).slice(0, 16), d: Math.min(1000000, save.orbs | 0),
-    l: Math.min(20, save.levelsDone | 0), s: Math.min(500, skinCount(save)), o: save.owner ? 1 : 0, a: save.admin ? 1 : 0 });
-}
-function submitScore() {
-  if (isBanned()) return;
-  openIssue("Score: " + save.name, myScoreCode() + "\n\n(Just click Submit new issue. Your score shows on the leaderboard about a minute later.)");
+// send my score to the global leaderboard (only when something changed)
+let lastSent = "";
+async function syncOnline(force) {
+  if (!onlineOn() || isBanned()) return;
+  const fb = await fbStart(); if (!fb) return;
+  const data = { pid: save.pid, name: String(save.name).slice(0, 16), diamonds: Math.min(1000000, save.orbs | 0),
+    level: Math.min(20, save.levelsDone | 0), skins: Math.min(500, skinCount(save)),
+    badge: ownerSignedIn() ? "owner" : "" };
+  const txt = JSON.stringify(data);
+  if (!force && txt === lastSent) return;
+  lastSent = txt;
+  try { await fb.F.setDoc(fb.F.doc(fb.db, "scores", myScoreId()), { ...data, t: fb.F.serverTimestamp() }); }
+  catch (e) { lastSent = ""; console.warn(e); }
 }
 const BOARD_COLS = { diamonds: "diamonds", level: "level", skins: "skins" };
 async function loadGlobalBoard() {
   const list = document.getElementById("lbList");
   list.innerHTML = `<p class="sub">Loading players from around the world… 🌍</p>`;
   const want = board;
-  const data = await fetchOnline("leaderboard.json");
+  let rows = null;
+  try {
+    await syncOnline();
+    const fb = await fbStart();
+    const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "scores"), fb.F.orderBy(BOARD_COLS[board], "desc"), fb.F.limit(50)));
+    rows = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+  } catch (e) { console.warn(e); }
   if (want !== board || lbScope !== "global") return;            // the player switched tabs meanwhile
-  if (!data || !Array.isArray(data.players)) { list.innerHTML = `<p class="sub">Couldn't load the global leaderboard. Check your internet and try again.</p>`; return; }
-  const col = BOARD_COLS[board];
-  const rows = data.players.slice().sort((a, b) => (b[col] || 0) - (a[col] || 0) || (a.t || 0) - (b.t || 0)).slice(0, 50);
-  showBoardRows(rows.map(x => ({ me: x.pid === save.pid,
+  if (!rows) { list.innerHTML = `<p class="sub">Couldn't load the global leaderboard. Check your internet and try again.</p>`; return; }
+  const myId = myScoreId();
+  showBoardRows(rows.map(x => ({ me: x.uid === myId,
     sv: { name: x.name, orbs: x.diamonds, levelsDone: x.level, owner: x.badge === "owner", admin: x.badge === "admin",
           unlocked: Array(Math.max(0, (x.skins || 1) - 1)).fill("skin:") } })));
-  if (!rows.length) list.innerHTML = `<p class="sub">Nobody is on the global leaderboard yet. Submit your score to be first!</p>`;
+  if (!rows.length) list.innerHTML = `<p class="sub">Nobody is on the global leaderboard yet. Play a level to be first!</p>`;
 }
 function showBoardRows(players) {
   const b = BOARDS.find(x => x.id === board);
@@ -800,12 +820,9 @@ function buildLeaderboard() {
     btn.onclick = () => { board = b.id; buildLeaderboard(); };
     tabs.appendChild(btn);
   }
-  document.getElementById("lbNote").innerHTML = lbScope === "global"
-    ? `Top 50 players everywhere.<br><button id="submitScoreBtn" style="font-size:15px;padding:8px 16px;margin-top:6px">📤 Submit my score</button><br>
-       <small style="color:#aaa">This opens GitHub (you need a free GitHub account). No account? Copy your score code and send it to the owner:</small><br>
-       <input readonly value="${myScoreCode()}" onclick="this.select()" style="width:min(420px,80vw);font:11px monospace;background:#11102a;color:#cfe;border:1px solid #2a2850;border-radius:6px;padding:4px">`
+  document.getElementById("lbNote").textContent = lbScope === "global"
+    ? "Top 50 players everywhere. Your score updates by itself when you play."
     : "Ranks all players on this device. Add friends or family in 👤 Account to compete!";
-  const sb = document.getElementById("submitScoreBtn"); if (sb) sb.onclick = submitScore;
   if (lbScope === "global") { loadGlobalBoard(); return; }
   const b = BOARDS.find(x => x.id === board);
   showBoardRows(profiles.list.map(pr => ({ me: pr.id === profiles.current, sv: pr.id === profiles.current ? save : readSave(pr.id) }))
@@ -825,7 +842,12 @@ function applyGlobalBans() {
   if (save.owner) return;                       // the owner can never be banned
   for (const b of globalBans) if (banMatches(b, save) && b.until > Date.now()) globalBanUntil = Math.max(globalBanUntil, b.until);
 }
-fetchOnline("bans.json")
+async function loadGlobalBans() {
+  const fb = await fbStart(); if (!fb) return [];
+  const snap = await fb.F.getDocs(fb.F.collection(fb.db, "bans"));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+loadGlobalBans()
   .then(list => {
     globalBans = Array.isArray(list) ? list.filter(b => b && b.who && b.until) : [];
     applyGlobalBans();
@@ -846,7 +868,12 @@ function buildGlobalBans() {
     el.innerHTML = `<div class="who">🔨 ${String(b.who).replace(/[<>&]/g, "")}<br><small style="color:#ff6b8a">${forever ? "Forever" : timeLeft(b.until - Date.now()) + " left"}</small></div>`;
     const un = document.createElement("button"); un.textContent = "Unban"; un.className = "alt";
     un.style.fontSize = "14px"; un.style.padding = "6px 12px";
-    un.onclick = () => { openIssue("Unban: " + b.who, packCode("NDB1-", { who: b.who })); adminMsg(`GitHub opened. Click Submit new issue to unban ${b.who}.`); };
+    un.onclick = async () => {
+      if (!ownerSignedIn()) { adminMsg("Press 🔐 Owner login first."); return; }
+      try { await FB.F.deleteDoc(FB.F.doc(FB.db, "bans", b.id || String(b.who).toUpperCase()));
+            globalBans = globalBans.filter(x => x !== b); buildGlobalBans(); adminMsg(`✅ ${b.who} is unbanned everywhere.`); }
+      catch (e) { adminMsg("Couldn't unban. Are you logged in with your owner Google account?"); }
+    };
     el.appendChild(un); list.appendChild(el);
   }
 }
@@ -858,9 +885,14 @@ function addGlobalBan() {
   const unitSel = document.getElementById("gbanUnit"), unit = +unitSel.value;
   const forever = unitSel.selectedOptions[0].text === "forever";
   const until = Date.now() + (forever ? unit : n * unit);
-  openIssue("Ban: " + who, packCode("NDB1-", { who, until }));
-  document.getElementById("gbanWho").value = "";
-  adminMsg(`GitHub opened. Click Submit new issue to ban ${who}${forever ? " forever" : ` for ${n} ${unitSel.selectedOptions[0].text}`}.`);
+  if (!ownerSignedIn()) { adminMsg("Press 🔐 Owner login first."); return; }
+  const id = who.toUpperCase();
+  FB.F.setDoc(FB.F.doc(FB.db, "bans", id), { who, until }).then(() => {
+    globalBans = globalBans.filter(b => String(b.who).toUpperCase() !== id).concat({ id, who, until });
+    document.getElementById("gbanWho").value = "";
+    buildGlobalBans();
+    adminMsg(`🔨 ${who} is banned everywhere${forever ? " forever" : ` for ${n} ${unitSel.selectedOptions[0].text}`}.`);
+  }).catch(() => adminMsg("Couldn't ban. Are you logged in with your owner Google account?"));
 }
 function timeLeft(ms) {
   const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
@@ -880,6 +912,8 @@ setInterval(updateBanTimer, 1000);
 function writeSave(id, sv) { localStorage.setItem("neonDriftSave:" + id, JSON.stringify(sv)); }
 function buildAdminPanel() {
   updateInvincibleBtn();
+  updateOwnerLogin();
+  document.getElementById("gbanBox").classList.toggle("hidden", !onlineOn());
   buildGlobalBans();
   const list = document.getElementById("banList");
   list.innerHTML = "";
@@ -917,8 +951,8 @@ function buildAdminPanel() {
     const nm = String(sv.name || pr.name || "Player").replace(/[<>&]/g, "");
     sel.insertAdjacentHTML("beforeend", `<option value="${pr.id}">${nameIcon(sv)} ${nm}${pr.id === profiles.current ? " (me)" : ""}</option>`);
   }
-  sel.insertAdjacentHTML("beforeend", `<option value="__online">🌍 Online player (any device)…</option>`);
-  if (keep && (profiles.list.some(pr => pr.id === keep) || keep === "__online")) sel.value = keep;
+  if (onlineOn()) sel.insertAdjacentHTML("beforeend", `<option value="__online">🌍 Online player (any device)…</option>`);
+  if (keep && (profiles.list.some(pr => pr.id === keep) || (keep === "__online" && onlineOn()))) sel.value = keep;
   fillGiveItems();
 }
 function setMyGems() {
@@ -981,21 +1015,53 @@ function fillGiveItems() {
   document.getElementById("gemAmount").value = t.online ? 10 : t.sv.orbs || 0;
   document.getElementById("setGemsBtn").textContent = t.online ? "Give diamonds" : "Set diamonds";
   document.getElementById("giveOnline").classList.toggle("hidden", !t.online);
-  if (t.online) document.getElementById("giveNote").textContent = "Gifts open a GitHub page: click Submit new issue. The player gets it the next time they open the game.";
+  if (t.online) document.getElementById("giveNote").textContent = "The player gets it the next time they open the game.";
 }
-// owner: send a gift to a player on another device (it goes into gifts.json through a GitHub issue)
-function sendGift(t, kind, value, label) {
+// owner: log in with Google so Firebase knows you are the owner (needed for online gifts and bans)
+function updateOwnerLogin() {
+  const box = document.getElementById("ownerLoginBox");
+  box.classList.toggle("hidden", !onlineOn());
+  const u = FB && FB.auth.currentUser;
+  document.getElementById("ownerLoginBtn").classList.toggle("hidden", !!(u && u.email));
+  document.getElementById("ownerLoginInfo").textContent = u && u.email ? `✅ Logged in as ${u.email}` : "Needed for online gifts and bans. Only you can do this.";
+}
+async function ownerLogin() {
+  const fb = await fbStart();
+  if (!fb) { adminMsg("Couldn't connect. Check your internet."); return; }
+  const provider = new fb.Au.GoogleAuthProvider();
+  try {
+    await fb.Au.linkWithPopup(fb.auth.currentUser, provider);         // keep the same online account
+  } catch (e) {
+    if (e.code !== "auth/credential-already-in-use") { adminMsg("Login didn't work: " + (e.code || e.message)); return; }
+    const cred = fb.Au.GoogleAuthProvider.credentialFromError(e);
+    try { await fb.F.deleteDoc(fb.F.doc(fb.db, "scores", myScoreId())); } catch (e2) {}   // remove the old guest score
+    await fb.Au.signInWithCredential(fb.auth, cred);
+  }
+  lastSent = ""; await syncOnline(true);
+  updateOwnerLogin();
+  adminMsg("🔐 You are logged in as the owner.");
+}
+// owner: send a gift to a player on another device
+async function sendGift(t, kind, value, label) {
   if (!/^[A-Za-z0-9 _-]{2,16}$/.test(t.who)) { adminMsg("Type the online player's name or player ID."); return; }
-  openIssue(`Gift: ${label} for ${t.who}`, packCode("NDG1-", { to: t.who, kind, value: String(value) }));
-  adminMsg(`GitHub opened. Click Submit new issue to send ${label} to ${t.who}. They get it the next time they open the game.`);
+  if (!ownerSignedIn()) { adminMsg("Press 🔐 Owner login first."); return; }
+  try {
+    await FB.F.addDoc(FB.F.collection(FB.db, "gifts"), { to: t.who.toUpperCase(), kind, value: String(value), t: Date.now() });
+    adminMsg(`🎁 Sent ${label} to ${t.who}! They get it the next time they open the game.`);
+  } catch (e) { adminMsg("Couldn't send the gift. Are you logged in with your owner Google account?"); }
 }
 // pick up gifts the owner sent me (each gift only once)
 let lastClaim = 0;
 async function claimGifts() {
   if (Date.now() - lastClaim < 30000) return;
   lastClaim = Date.now();
-  const gifts = await fetchOnline("gifts.json");
-  if (!Array.isArray(gifts)) return;
+  const fb = await fbStart(); if (!fb) return;
+  let gifts;
+  try {
+    const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "gifts"),
+      fb.F.where("to", "in", [...new Set([String(save.pid).toUpperCase(), String(save.name).toUpperCase()])])));
+    gifts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (e) { return; }
   if (!Array.isArray(save.giftsGot)) save.giftsGot = [];
   let got = 0;
   for (const g of gifts) {
@@ -1392,7 +1458,8 @@ function showScreen(id) {
   if (id === "menu") updateNameButton();
   if (id === "codes") document.getElementById("codeMsg").innerHTML = "&nbsp;";
   if (id === "missions") buildMissions();
-  if (id === "menu") { updateMissionsButton(); claimGifts(); }
+  if (id === "menu") document.getElementById("versionTag").textContent = `Neon Drift v${GAME_VERSION} · ${onlineOn() ? "🌍 Online" : "Offline"}`;
+  if (id === "menu") { updateMissionsButton(); claimGifts(); syncOnline(); }
   // big diamond counter on the home screen and the other menus
   document.getElementById("gemCount").textContent = save.orbs;
   document.getElementById("gemBadge").classList.toggle("hidden", !id);
@@ -1551,15 +1618,7 @@ document.getElementById("setGemsBtn").onclick = setMyGems;
 document.getElementById("giveItemBtn").onclick = giveItem;
 document.getElementById("invincibleBtn").onclick = toggleInvincible;
 document.getElementById("gbanBtn").onclick = addGlobalBan;
-document.getElementById("scoreCodeBtn").onclick = () => {
-  const code = document.getElementById("scoreCodeIn").value.trim();
-  let c = null;
-  try { if (code.startsWith("NDS1-")) c = JSON.parse(decodeURIComponent(escape(atob(code.slice(5))))); } catch (e) {}
-  if (!c || !c.pid) { adminMsg("That isn't a score code. It starts with NDS1-"); return; }
-  openIssue("Score: " + c.name, code);
-  document.getElementById("scoreCodeIn").value = "";
-  adminMsg(`GitHub opened. Click Submit new issue to add ${String(c.name).replace(/[<>&]/g, "")} to the leaderboard.`);
-};
+document.getElementById("ownerLoginBtn").onclick = ownerLogin;
 document.getElementById("giveTo").onchange = () => { fillGiveItems(); adminMsg(""); };
 document.getElementById("bannedAccountBtn").onclick = () => showScreen("account");
 document.getElementById("lbBackBtn").onclick = () => showScreen("menu");
@@ -1782,6 +1841,7 @@ function update() {
     if (!crashedThisLevel) save.cleanLevels++;
     crashedThisLevel = false;
     checkTasks();
+    syncOnline();
     state = "done"; deadTimer = 30;
     burst(worldX, player.y, zone(level).wall, 50);
     showScreen(null);
