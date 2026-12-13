@@ -1,5 +1,5 @@
 // Keeps Neon Drift working without internet.
-const CACHE = "neondrift-offline-1.3.0-offline";
+const CACHE = "neondrift-offline-1.5.4-offline";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

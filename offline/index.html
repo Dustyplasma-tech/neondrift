@@ -40,9 +40,14 @@
   button.alt { background: transparent; color: #00e5ff; border: 2px solid #00e5ff; }
   #menuBtn { position: fixed; top: 10px; left: 120px; padding: 6px 14px; font-size: 14px; }
   #homeBtn { position: fixed; top: 10px; left: 10px; padding: 6px 14px; font-size: 14px; z-index: 6; }
+  /* which mode you are in, next to the Home button */
+  #modeTag { position: fixed; top: 10px; left: 112px; z-index: 6; padding: 6px 12px; font: bold 14px sans-serif; border-radius: 10px;
+             color: var(--c); border: 2px solid var(--c); background: rgba(5,4,15,0.8); box-shadow: 0 0 8px var(--c); pointer-events: none; }
   #menu { background: radial-gradient(ellipse at center, rgba(5,4,15,0.55) 0%, rgba(5,4,15,0) 70%); }
   #menu button.alt, #homeBtn, #menuBtn { background: rgba(5,4,15,0.8); }
-  #menu h1 { text-shadow: 0 0 20px #00e5ff, 0 0 40px #ff3dd5; }
+  #menu h1 { text-shadow: 0 0 20px #00e5ff, 0 0 40px #ff3dd5; font-family: "NDTitle", sans-serif; font-weight: 900; letter-spacing: 6px; }
+  /* title font: Orbitron Black (SIL Open Font License), only the letters of the title, built into the file so it works offline */
+  @font-face { font-family: "NDTitle"; font-weight: 900; src: url(data:font/woff2;base64,d09GMgABAAAAAAPAABAAAAAAB9gAAANkAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGhwbbhwqBmA/U1RBVCoAXBEICoNIgwcBNgIkAygLFgAEIAWEeAcgDAcbaQYgrgd4Q92oDwuDjGUh8kDBHdvdQO4I1rWO6vn1iRpEtZY9s3v4QKtCJMMq9SqKJAsDxoVVWJHQaCM0ALl4UuR/ruU7BNnyn1NFoixQdrLZAulWetS1pCSo8vz3Nzr3v0qLE2oCTrjGy1eX1ymCBf//tznm6IRy/zok2h2h8TqZTGprqZHXdUfjmtVnskr5879fowH+02Fn4fv//1xOr/bz7X2LIA04kbkmTuBLLKAxQc4aE+yE7iV0RJi/+QulFKFA5o7erug7zAhIAgChPAJEboFYnRbBY2JuDdnnWDrIsoAPx9jNhIM4CoQsNQl/NysMjBKkRoChDEv4PUEBCMVEyHUo3aCKVXQJAABsmzSzjNCfDgP0hqvIiZbswSWF8seR1+INZK0+yuDC6AMIQI/gKVAlSKaAZ3ACoEzwo2oyAKAEIJOZBaDAACdEgBPWBaSFlK/KhGmLVqx1UGXMtIUiInrP7Vq1aC78+0L6ZgAxAAckwQrsAoAFAErO5yhDkFySSRu7rJjNRikvM3/1YoLfy6d2kpmaEqOUJKKK6hRJKdJl9U0cCcv2kZD9WDwaTMxdv9nQ1M1Hz0C1ZQZTA8j2RUXwCCFlCEIhJV5S7MzQcepjgoDgEYDGx/Cs2wDrcMgbxZv+5z6pbYzv5f0lTKX0X5mud5a+fIfgXP72Y96rKEIURoyIyWURoBFgrGuT0bH372DvXS5j4FDYJqfM/1GymxDiplHb2l97x2UAIEB1bklcHtnFLyVk3gH2Q5kWAE+VYSbQGDKPgE8BCN42u3c1YP9HQfimOJ9cjaCn/RvyQVK+UVlD6Ko+OqqbrvbLZQRAQKxPRFEYCpsSkLSqyBAB38iCKPMDKp08GK2hRdsMPCVZAV9ZLEhrzwNk5fMkyknmUEwgmWuX+FX/q1Gc64qgU2kk0qJJsy5kjYYhi4QTOkngHGSJwBmYUxIZ5pM0nOAhVTSS5PL0aNRIpZM0vhMNTnG2RpKGsTDHVD6GUzTinXZWq0MuYMicrGA8jHCOOUMmcA6JLDhmY3qQwvCXFTRMaXSE5dgpEzyk8otahRYNmpak0GvBYoI+rpcW6yEoGxXBo4Pr7okf1C2YWkKe000puCSPlYDEWxpwgqrRoglzqqOcTWxLXSEu67+3a97Lv9lFAAAA) format("woff2"); }
   #skinGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
               gap: 12px; width: min(820px, 94vw); }
   .card { background: #11102a; border: 2px solid #2a2850; border-radius: 12px; padding: 10px;
@@ -110,6 +115,28 @@
            box-shadow: 0 0 20px #7dff3d; transition: opacity 0.4s; opacity: 0; pointer-events: none; }
   #creditBox { position: fixed; right: 20px; bottom: 8px; text-align: right; font: 12px monospace; color: #8a8fb5; opacity: 0.85; }
   .tabs { flex-wrap: wrap; justify-content: center; }
+  /* home screen: the three game modes, all the same size */
+  #modes, #moreBoxes { display: grid; grid-template-columns: repeat(3, 170px); gap: 14px; margin: 4px 0 10px; }
+  #moreBoxes { margin-top: 0; gap: 10px 14px; }
+  /* the smaller boxes under the modes: all the same size and the same outline colour */
+  #moreBoxes .mode { --c: #00e5ff; height: 62px; flex-direction: row; gap: 8px; padding: 6px 8px; border-width: 2px; border-radius: 12px;
+                     box-shadow: 0 0 8px var(--c), inset 0 0 12px color-mix(in srgb, var(--c) 25%, transparent); }
+  #moreBoxes .mode .ic { font-size: 24px; }
+  #moreBoxes .mode b { font-size: 17px; color: #fff; text-shadow: 0 0 8px var(--c); }
+  #moreBoxes .mode small { font-size: 13px; color: #7dff3d; font-weight: bold; }
+  /* number of task rewards ready to claim, on the same line as "Tasks" */
+  #missionsSub { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 10px; font-size: 0.8em;
+                 background: #7dff3d; color: #05040f; text-shadow: none; vertical-align: middle; }
+  #missionsSub:empty { display: none; }
+  .mode.ready { animation: readyPulse 1.2s infinite alternate; }
+  @keyframes readyPulse { to { box-shadow: 0 0 28px var(--c), inset 0 0 30px var(--c); } }
+  .mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+                 height: 130px; padding: 10px 6px; border-radius: 16px; color: #fff; background: rgba(5,4,15,0.82);
+                 border: 3px solid var(--c); box-shadow: 0 0 16px var(--c), inset 0 0 22px color-mix(in srgb, var(--c) 35%, transparent); }
+  .mode .ic { font-size: 38px; line-height: 1; }
+  .mode b { font-size: 21px; color: var(--c); text-shadow: 0 0 10px var(--c); }
+  .mode small { font-size: 12px; font-weight: normal; color: #cfd3f0; }
+  .mode:hover { transform: translateY(-2px) scale(1.03); }
   /* phones and small windows: smaller title, room for the top buttons, credits below the menu */
   @media (max-width: 700px), (max-height: 720px) {
     #creditBox { position: static; text-align: center; padding: 4px 10px 8px; }
@@ -125,14 +152,26 @@
     .lbRow .rank { width: 28px; font-size: 18px; }
     .lbRow .who { font-size: 14px; }
     #toast { top: 60px; max-width: 90vw; font-size: 14px; }
+    #modes, #moreBoxes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: calc(100vw - 24px); max-width: 420px; }
+    .mode { height: 112px; padding: 8px 4px; }
+    .mode .ic { font-size: 30px; }
+    .mode b { font-size: 16px; }
+    .mode small { font-size: 10px; }
+    #moreBoxes .mode { height: 58px; flex-direction: column; gap: 2px; padding: 4px; }
+    #moreBoxes .mode .ic { font-size: 20px; }
+    #moreBoxes .mode b { font-size: 13px; }
+    #moreBoxes .mode small { font-size: 10px; }
   }
   @media (max-height: 500px) {
     .overlay { padding-top: 56px; gap: 8px; }
     h1 { font-size: 34px; }
     button { font-size: 15px; padding: 7px 18px; }
+    .mode { height: 92px; }
+    #moreBoxes .mode { height: 46px; }
+    .mode .ic { font-size: 26px; }
   }
   body { padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  #homeBtn, #menuBtn { top: calc(10px + env(safe-area-inset-top)); }
+  #homeBtn, #menuBtn, #modeTag { top: calc(10px + env(safe-area-inset-top)); }
   #gemBadge { top: calc(12px + env(safe-area-inset-top)); }
 </style>
 </head>
@@ -142,16 +181,20 @@
 <div id="menu" class="overlay">
   <h1>NEON DRIFT</h1>
   <button id="nameBtn" class="alt" style="font-size:17px;padding:6px 18px"></button>
-  <p class="sub">Hold to fly up · Let go to fly down · 3 worlds · 30 levels</p>
-  <button id="playBtn">▶ Play</button>
-  <button id="endlessBtn" style="background:linear-gradient(#c46bff,#6a1bd1);color:#fff">♾️ Endless Mode</button>
-  <button id="tutorialBtn" class="alt">📘 Tutorial</button>
-  <button id="skinsBtn" class="alt">🎨 Skins, Colors & Particles</button>
-  <button id="casesBtn" class="alt">🎁 Skin Cases</button>
-  <button id="missionsBtn" class="alt">📋 Diamond Tasks</button>
-  <button id="leaderBtn" class="alt">🏆 Leaderboard</button>
-  <button id="accountBtn" class="alt">👤 Account</button>
-  <button id="codeBtn" class="alt" style="font-size:14px;padding:6px 16px">🔑 Code</button>
+  <p class="sub">Hold to fly up · Let go to fly down · Pick a mode</p>
+  <div id="modes">
+    <button id="tutorialBtn" class="mode" style="--c:#7dff3d"><span class="ic">📘</span><b>Practice</b><small>Learn to play</small></button>
+    <button id="playBtn" class="mode" style="--c:#00e5ff"><span class="ic">🗺️</span><b>Adventure</b><small>3 worlds · 30 levels</small></button>
+    <button id="endlessBtn" class="mode" style="--c:#c46bff"><span class="ic">♾️</span><b>Endless</b><small>❤️ 3 hearts · big 💎</small></button>
+  </div>
+  <div id="moreBoxes">
+    <button id="skinsBtn" class="mode box"><span class="ic">🎨</span><b>Skins</b></button>
+    <button id="casesBtn" class="mode box"><span class="ic">🎁</span><b>Cases</b></button>
+    <button id="missionsBtn" class="mode box"><span class="ic">📋</span><b>Tasks<span id="missionsSub"></span></b></button>
+    <button id="leaderBtn" class="mode box"><span class="ic">🏆</span><b>Leaderboard</b></button>
+    <button id="accountBtn" class="mode box"><span class="ic">👤</span><b>Account</b></button>
+    <button id="codeBtn" class="mode box"><span class="ic">🔑</span><b>Code</b></button>
+  </div>
   <button id="adminBtn" class="hidden" style="font-size:15px;padding:7px 18px;background:linear-gradient(#ff5a78,#b3001e);color:#fff">🛡️ Admin Panel</button>
   <p class="sub" id="menuInfo"></p>
   <div id="creditBox">
@@ -170,7 +213,6 @@
 <div id="levels" class="overlay hidden">
   <h2>Choose a level</h2>
   <div class="tabs" id="worldTabs"></div>
-  <button id="practiceBtn" class="alt" style="font-size:15px;padding:7px 16px"></button>
   <div id="levelGrid"></div>
   <button id="levelsBackBtn" class="alt">← Back</button>
 </div>
@@ -182,6 +224,7 @@
 
 <button id="menuBtn" class="alt hidden">☰ Levels</button>
 <button id="homeBtn" class="alt hidden">🏠 Home</button>
+<div id="modeTag" class="hidden"></div>
 <div id="cases" class="overlay hidden">
   <h2>🎁 Skin Cases</h2>
   <div class="tabs" id="caseTabs"></div>
@@ -432,7 +475,7 @@ const TUTORIAL_TIPS = [
   { from: 650,  text: "Let go to fly DOWN ⬇" },
   { from: 1250, text: "Follow the tunnel. Don't touch the walls!" },
   { from: 1900, text: "Dodge the spikes and saws!" },
-  { from: 2600, text: "Fly through 💎 to collect diamond orbs" },
+  { from: 2600, text: "In Adventure and Endless, fly through 💎 to get diamonds" },
   { from: 3050, text: "Reach the finish line! 🏁" },
 ];
 let tutorialMode = false;
@@ -489,7 +532,7 @@ const ZONES3 = [
 // Each player profile on this device has its own save.
 // ---------- Version ----------
 // Change this every time you publish a new version.
-const GAME_VERSION = "1.3.0-offline";
+const GAME_VERSION = "1.5.4-offline";
 
 // ---------- Online (Firebase) ----------
 // Paste the firebaseConfig from your Firebase project here to turn on the global
@@ -718,7 +761,7 @@ const SKINS = [
   { id: "shuriken", name: "Shuriken", task: "Finish 3 levels without crashing", need: "cleanLevels", goal: 3 },
   { id: "star",     name: "Star",     task: "Fly 50,000 m in total",        need: "distance",    goal: 50000 },
   { id: "crown",    name: "Crown",    task: "Beat all of World 1",          need: "levelsDone",  goal: 10 },
-  { id: "spear",    name: "Spear",    task: "Finish the tutorial",          need: "tutorialDone", goal: 1 },
+  { id: "spear",    name: "Spear",    task: "Finish Practice mode",          need: "tutorialDone", goal: 1 },
   { id: "paper",    name: "Paper Plane", task: "Collect 50 diamond orbs",  need: "orbsTotal",   goal: 50 },
   { id: "axe",      name: "Axe",      task: "Open 5 Skin Cases",            need: "casesOpened", goal: 5 },
   { id: "bomb",     name: "Bomb",     task: "Crash 100 times",              need: "crashes",     goal: 100 },
@@ -797,7 +840,6 @@ function glitchNoise(i) {
 // Finish these to earn diamond orbs. Each one can be claimed once.
 const MISSIONS = [
   { id: "m_games3",   task: "Play 3 games",                      need: "games",       goal: 3,      reward: 5 },
-  { id: "m_tut",      task: "Finish the tutorial",               need: "tutorialDone", goal: 1,     reward: 10 },
   { id: "m_lv1",      task: "Finish World 1 · Level 1",          need: "levelsDone",  goal: 1,      reward: 5 },
   { id: "m_orbs25",   task: "Collect 25 diamond orbs",           need: "orbsTotal",   goal: 25,     reward: 5 },
   { id: "m_dodge50",  task: "Dodge 50 obstacles",                need: "dodged",      goal: 50,     reward: 5 },
@@ -815,11 +857,21 @@ const MISSIONS = [
   { id: "m_dodge1k",  task: "Dodge 1,000 obstacles",             need: "dodged",      goal: 1000,   reward: 30 },
   { id: "m_w2",       task: "Beat all of World 2",               need: "levelsDone",  goal: 20,     reward: 60 },
   { id: "m_w3lv1",    task: "Finish World 3 · Level 1",          need: "levelsDone",  goal: 21,     reward: 25 },
-  { id: "m_w3lv5",    task: "Finish World 3 · Level 5",          need: "levelsDone",  goal: 25,     reward: 40 },
-  { id: "m_w3",       task: "Beat all of World 3",               need: "levelsDone",  goal: 30,     reward: 100 },
+  { id: "m_w3lv3",    task: "Finish World 3 · Level 3",          need: "levelsDone",  goal: 23,     reward: 35 },
+  { id: "m_w3lv5",    task: "Finish World 3 · Level 5",          need: "levelsDone",  goal: 25,     reward: 45 },
+  { id: "m_w3lv7",    task: "Finish World 3 · Level 7",          need: "levelsDone",  goal: 27,     reward: 60 },
+  { id: "m_w3lv9",    task: "Finish World 3 · Level 9",          need: "levelsDone",  goal: 29,     reward: 80 },
+  { id: "m_w3",       task: "Beat all of World 3",               need: "levelsDone",  goal: 30,     reward: 150 },
+  { id: "m_endrun10", task: "Play Endless Mode 10 times",         need: "endlessRuns", goal: 10,     reward: 10 },
   { id: "m_end500",   task: "Fly 500 m in Endless Mode",          need: "endlessBest", goal: 500,    reward: 10 },
-  { id: "m_end2k",    task: "Fly 2,000 m in Endless Mode",        need: "endlessBest", goal: 2000,   reward: 25 },
-  { id: "m_end5k",    task: "Fly 5,000 m in Endless Mode",        need: "endlessBest", goal: 5000,   reward: 60 },
+  { id: "m_end1k",    task: "Fly 1,000 m in Endless Mode",        need: "endlessBest", goal: 1000,   reward: 20 },
+  { id: "m_end2k",    task: "Fly 2,000 m in Endless Mode",        need: "endlessBest", goal: 2000,   reward: 35 },
+  { id: "m_end3k",    task: "Fly 3,000 m in Endless Mode",        need: "endlessBest", goal: 3000,   reward: 50 },
+  { id: "m_big10",    task: "Grab 10 big diamonds in Endless",    need: "bigGems",     goal: 10,     reward: 30 },
+  { id: "m_end5k",    task: "Fly 5,000 m in Endless Mode",        need: "endlessBest", goal: 5000,   reward: 80 },
+  { id: "m_big50",    task: "Grab 50 big diamonds in Endless",    need: "bigGems",     goal: 50,     reward: 75 },
+  { id: "m_end7k",    task: "Fly 7,500 m in Endless Mode",        need: "endlessBest", goal: 7500,   reward: 120 },
+  { id: "m_end10k",   task: "Fly 10,000 m in Endless Mode",       need: "endlessBest", goal: 10000,  reward: 200 },
 ];
 function missionDone(m) { return Number(save[m.need] || 0) >= m.goal; }
 function missionsReady() { return MISSIONS.filter(m => missionDone(m) && !save.claimed.includes(m.id)).length; }
@@ -851,7 +903,8 @@ function buildMissions() {
 }
 function updateMissionsButton() {
   const n = missionsReady();
-  document.getElementById("missionsBtn").textContent = "📋 Diamond Tasks" + (n ? ` (${n} ready!)` : "");
+  document.getElementById("missionsSub").textContent = n ? String(n) : "";
+  document.getElementById("missionsBtn").classList.toggle("ready", n > 0);
 }
 
 // ---------- Name badges: OWNER (gold) and ADMIN (ruby red) ----------
@@ -1355,8 +1408,11 @@ function hashCode(str, seed = 7) {
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
-const OWNER_CODE_HASH = 7778868249434899;
-const ADMIN_CODE_HASH = 7993743138809818;   // gives the ruby red ADMIN badge
+const OWNER_CODE_HASH = 6920513580095501;
+const ADMIN_CODE_HASH = 1047230902761393;   // gives the ruby red ADMIN badge
+// when the codes change, players who only had an old code lose the badge (they need the new code)
+if (save.owner && hashCode(String(save.ownerCode || "")) !== OWNER_CODE_HASH) { save.owner = 0; delete save.ownerCode; save.invincible = false; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+if (save.admin && hashCode(String(save.adminCode || "")) !== ADMIN_CODE_HASH) { save.admin = 0; delete save.adminCode; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
 // reward codes: each one unlocks an exclusive pack (a skin, a colour and/or a particle effect)
 const REWARD_CODES = [
   { hash: 1994890829883588, flag: "code_launch", pack: "🚀 Launch Pack", items: "Vortex skin, Sunset color, Rockets particles" },
@@ -1546,17 +1602,20 @@ function resetGame(fromLevel) {
   }
   gen = { x: 0, center: H / 2, slope: 0, slopeTimer: 0, nextObstacle: INTRO + 200, lastObstacle: 0, nextOrb: INTRO + 350, gap: endlessDef(0).gap + 40 };
   while (gen.x < W + 200) addColumn();
-  banner = { text: tutorialMode ? "TUTORIAL" : endless ? "ENDLESS" : "LEVEL " + (level % LEVELS_PER_WORLD + 1), timer: 120 };
+  banner = { text: tutorialMode ? "PRACTICE" : endless ? "ENDLESS" : "LEVEL " + (level % LEVELS_PER_WORLD + 1), timer: 120 };
   endlessNewBest = false;
   ghost = 0; oops = 0; freeze = 0; practiceDeaths = 0;
 }
 
 let endlessNewBest = false;
+let hearts = 0, heartsAt = 0;   // endless: lives left, and the next distance that gives a heart
+const START_HEARTS = 3, HEART_EVERY = 200;   // a lost heart comes back every 200 m
 function startEndless() {
   endless = true; tutorialMode = false; practice = false;
   crashedThisLevel = false;
   resetGame(0);
   state = "play";
+  hearts = START_HEARTS; heartsAt = HEART_EVERY;
   save.games++; save.endlessRuns = (save.endlessRuns || 0) + 1; checkTasks();
   showScreen(null);
 }
@@ -1626,11 +1685,13 @@ function addColumn() {
     if (practice) {
       gen.nextOrb = gen.x + 200;          // no diamonds in practice mode
     } else if (tutorialMode) {
-      if (gen.x > 2650 && gen.x < 3150) orbs.push({ x: gen.x, y: gen.center + (Math.random() - 0.5) * 80, taken: false });
-      gen.nextOrb = gen.x + 110;
+      gen.nextOrb = gen.x + 200;          // practice mode gives no diamonds
     } else {
-      if (!calm && gen.nextObstacle - gen.x > 110 && gen.x - gen.lastObstacle > 110)
-        orbs.push({ x: gen.x, y: gen.center + (Math.random() - 0.5) * (gap - 70), taken: false });
+      if (!calm && gen.nextObstacle - gen.x > 110 && gen.x - gen.lastObstacle > 110) {
+        // endless: big diamonds worth 5 after 600 m, and worth 10 after 1000 m
+        const value = !endless ? 1 : gen.x >= 10000 ? 10 : gen.x >= 6000 ? 5 : 1;
+        orbs.push({ x: gen.x, y: gen.center + (Math.random() - 0.5) * (gap - 70), taken: false, value });
+      }
       gen.nextOrb = gen.x + 220 + Math.random() * 260;
     }
   }
@@ -1732,11 +1793,12 @@ function showScreen(id) {
   document.getElementById("gemCount").textContent = save.orbs;
   document.getElementById("gemBadge").classList.toggle("hidden", !id);
   if (id === "cases") { previews = []; buildCaseScreen(true); }
-  document.getElementById("menuBtn").classList.toggle("hidden", !(state === "dead" && !id));
+  document.getElementById("menuBtn").classList.toggle("hidden", !(state === "dead" && !id && !endless && !tutorialMode));   // Levels button only in Adventure
   document.getElementById("homeBtn").classList.toggle("hidden", id === "menu" || id === "banned");   // Home button everywhere except home
+  updateModeTag(id);
   document.getElementById("doneBar").classList.toggle("hidden", !(state === "done" && !id));
   document.getElementById("nextBtn").classList.toggle("hidden", !practice && !tutorialMode && level === LEVELS.length - 1);
-  document.getElementById("nextBtn").textContent = practice ? "Play for real ▶" : tutorialMode ? "Play Level 1 ▶"
+  document.getElementById("nextBtn").textContent = practice ? "Play for real ▶" : tutorialMode ? "Start Adventure ▶"
     : (level + 1) % LEVELS_PER_WORLD === 0 ? "Go to World " + (worldOf(level) + 2) + " ▶" : "Next level ▶";
   if (id === "levels") { shownWorld = worldOf(Math.min(LEVELS.length - 1, save.levelsDone)); buildLevelGrid(); }
   if (id === "menu") {
@@ -1746,6 +1808,20 @@ function showScreen(id) {
       `Best: ${levelName(Math.min(LEVELS.length - 1, save.levelsDone))}  ·  Unlocked: ${got}/${SKINS.filter(r => !r.secret).length + COLORS.filter(r => !r.secret).length + PARTICLES.filter(r => !r.secret).length}  ·  💎 ${save.orbs}`;
   }
   if (id === "skins") { previews = []; buildSkinGrid(); }
+}
+
+// the mode badge next to Home: shown while playing a mode, and on the Adventure levels screen
+function updateModeTag(id) {
+  const tag = document.getElementById("modeTag");
+  const playing = !id && state !== "menu";
+  const show = playing || id === "levels";
+  tag.classList.toggle("hidden", !show);
+  if (!show) return;
+  const m = id === "levels" ? "adventure" : tutorialMode ? "practice" : endless ? "endless" : "adventure";
+  const info = { practice: ["📘 Practice", "#7dff3d"], adventure: ["🗺️ Adventure", "#00e5ff"], endless: ["♾️ Endless", "#c46bff"] }[m];
+  tag.textContent = info[0]; tag.style.setProperty("--c", info[1]);
+  // the "☰ Levels" button (after a crash) goes after the badge
+  document.getElementById("menuBtn").style.left = (tag.getBoundingClientRect().right + 8) + "px";
 }
 
 function goToMenu() { state = "menu"; holding = false; showScreen("menu"); }
@@ -1772,23 +1848,9 @@ function buildLevelGrid() {
     b.onclick = () => { shownWorld = wi; buildLevelGrid(); };
     tabs.appendChild(b);
   });
-  const pb = document.getElementById("practiceBtn");
-  pb.textContent = practice ? "🧪 Practice mode: ON (respawn where you crash)" : "🧪 Practice mode: OFF";
-  pb.className = practice ? "" : "alt";
-  pb.style.background = practice ? "#7dff3d" : "";
-  pb.onclick = () => { practice = !practice; buildLevelGrid(); };
+  practice = false;      // (respawn mode was removed)
   const grid = document.getElementById("levelGrid");
   grid.innerHTML = "";
-  if (shownWorld === 0) {
-  const tut = document.createElement("div");
-  tut.className = "lvl";
-  tut.style.borderColor = "#ffffff";
-  tut.innerHTML = `<div class="num">📘 TUTORIAL</div><div class="diff">Learn to play${save.tutorialDone ? " · ✔" : ""}</div>
-    <div class="pct"><div style="width:${save.tutorialDone ? 100 : 0}%;background:#fff"></div><span style="color:#888">${save.tutorialDone ? "Done" : "New!"}</span></div>
-    <button style="background:#fff">▶ Start</button>`;
-  tut.querySelector("button").onclick = startTutorial;
-  grid.appendChild(tut);
-  }
   LEVELS.forEach((lv, i) => {
     if (worldOf(i) !== shownWorld) return;
     const open = i <= save.levelsDone;              // finish a level to unlock the next one
@@ -2041,7 +2103,7 @@ document.addEventListener("keydown", e => {
     }
     press();
   }
-  if (e.code === "Escape") goToLevels();
+  if (e.code === "Escape") { if (endless || tutorialMode) goToMenu(); else goToLevels(); }   // Esc: back to Home in Endless and Practice
 });
 document.addEventListener("keyup", e => {
   if (["Space", "ArrowUp", "KeyW"].includes(e.code)) release();
@@ -2068,7 +2130,7 @@ function update() {
   if (freeze > 0) { freeze--; return; }   // practice: wait a moment after a crash
   time++;
   camX += SPEED;
-  if (!practice) save.distance += SPEED / 10;     // 10 pixels = 1 metre (practice doesn't count)
+  if (!practice && !tutorialMode) save.distance += SPEED / 10;     // practice mode doesn't count     // 10 pixels = 1 metre (practice doesn't count)
 
   // the wave: always moves at 45 degrees, up when holding, down when not
   // owner colour: a burst of gold and diamond shards every time you switch up/down
@@ -2100,6 +2162,10 @@ function update() {
     }
     level = lv2;
     const m = endlessMetres();
+    if (m >= heartsAt) {           // every 200 m: get back a lost heart (never more than 3)
+      heartsAt += HEART_EVERY;
+      if (hearts < START_HEARTS) { hearts++; heartPop = 50; burst(worldX, player.y, "#ff3d6e", 14); }
+    }
     if (m > (save.endlessBest || 0)) {
       if (!endlessNewBest && (save.endlessBest || 0) > 0) { endlessNewBest = true; banner = { text: "🏆 NEW BEST!", timer: 90 }; }
       save.endlessBest = m;
@@ -2141,9 +2207,11 @@ function update() {
 
   // collect diamond orbs
   for (const o of orbs) {
-    if (!o.taken && Math.hypot(worldX - o.x, player.y - o.y) < 18) {
-      o.taken = true; save.orbs++; save.orbsTotal++; store();
-      burst(o.x, o.y, "#7ff6ff", 12);
+    const v = o.value || 1;
+    if (!o.taken && Math.hypot(worldX - o.x, player.y - o.y) < (v > 1 ? 26 : 18)) {
+      o.taken = true; save.orbs += v; save.orbsTotal += v; store();
+      if (v > 1) { save.bigGems = (save.bigGems || 0) + 1; gemPop = { text: "+" + v + " 💎", x: o.x, y: o.y, t: 50, c: v >= 10 ? "#ffd23f" : "#7ff6ff" }; checkTasks(); }
+      burst(o.x, o.y, v >= 10 ? "#ffd23f" : "#7ff6ff", v > 1 ? 30 : 12);
     }
   }
 
@@ -2190,7 +2258,7 @@ function update() {
     }
     // count obstacles you got past (for the "Dodge" task)
     const right = o.type === "spinner" ? o.cx + o.len : o.type === "saw" ? (o.rad ? o.cx + o.rad + o.r : o.x + o.r) : o.x + o.w;
-    if (!o.passed && worldX > right) { o.passed = true; if (!o.pair && !practice) save.dodged++; }
+    if (!o.passed && worldX > right) { o.passed = true; if (!o.pair && !practice && !tutorialMode) save.dodged++; }
   }
   if (time % 60 === 0) checkTasks();
 }
@@ -2203,10 +2271,20 @@ function burst(x, y, color, n) {
 }
 
 // owner panel: invincible mode (you fly through everything)
-let endlessLast = 0;
+let endlessLast = 0, heartPop = 0, heartLost = 0;
 function invincible() { return !!(save.owner && save.invincible); }
 function crash() {
   if (invincible()) return false;    // nothing can hurt you
+  if (endless && hearts > 0) {
+    // endless: use a heart and keep going from here
+    hearts--; heartLost = 60;
+    shake = 10; freeze = 40; ghost = 75;
+    burst(camX + PLAYER_X, player.y, "#ff3d6e", 30);
+    const w = wallsAt(camX + PLAYER_X);
+    player.y = (w.top + w.bot) / 2;
+    holding = false;
+    return true;
+  }
   if (practice) {
     // practice: respawn right where you crashed, after a short pause
     practiceDeaths++;
@@ -2747,13 +2825,22 @@ function spawnTrailFx() {
   }
 }
 
+let gemPop = null;    // "+5 💎" text after a big diamond
 function drawOrbs() {
+  if (gemPop && gemPop.t > 0) {
+    gemPop.t--;
+    ctx.save(); ctx.globalAlpha = Math.min(1, gemPop.t / 20); ctx.shadowColor = gemPop.c; ctx.shadowBlur = 12;
+    text(gemPop.text, gemPop.x - camX, gemPop.y - 20 - (50 - gemPop.t) * 0.6, 22, gemPop.c);
+    ctx.restore();
+  }
   for (const o of orbs) {
     if (o.taken) continue;
     ctx.save();
     ctx.translate(o.x - camX, o.y + Math.sin(time / 15 + o.x) * 3);
     ctx.scale(Math.cos(time / 20 + o.x) * 0.4 + 0.8, 1);           // spinning look
-    ctx.shadowColor = "#7ff6ff"; ctx.shadowBlur = 16; ctx.fillStyle = "#7ff6ff";
+    const v = o.value || 1, col = v >= 10 ? "#ffd23f" : "#7ff6ff";
+    if (v > 1) ctx.scale(v >= 10 ? 2.0 : 1.6, v >= 10 ? 2.0 : 1.6);   // big diamonds
+    ctx.shadowColor = col; ctx.shadowBlur = v > 1 ? 26 : 16; ctx.fillStyle = col;
     ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(8, 0); ctx.lineTo(0, 10); ctx.lineTo(-8, 0); ctx.fill();
     ctx.fillStyle = "#ffffff"; ctx.shadowBlur = 0;
     ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(4, 0); ctx.lineTo(0, 5); ctx.lineTo(-4, 0); ctx.fill();
@@ -2831,13 +2918,26 @@ function drawNameTag(right, y) {
 
 function drawHUD(z) {
   // level name and diamonds on the right (the Home button is on the left)
-  text(tutorialMode ? "Tutorial" : endless ? "♾️ Endless" : levelName(level), W - 14, 28, 18, z.wall, "right");
+  text(tutorialMode ? "Practice" : endless ? "♾️ Endless" : levelName(level), W - 14, 28, 18, z.wall, "right");
   text("💎 " + save.orbs, W - 14, 54, 18, "#7ff6ff", "right");
   drawNameTag(W - 14, 78);
   if (endless) {
     // endless: distance and best instead of a progress bar
     text(endlessMetres().toLocaleString() + " m", W / 2, 38, 28, "#fff");
     text("Best: " + (save.endlessBest || 0).toLocaleString() + " m", W / 2, 60, 14, "#c9a7ff");
+    // hearts under the Home button
+    if (heartPop > 0) heartPop--;
+    if (heartLost > 0) heartLost--;
+    const hs = "❤️".repeat(hearts) + "🖤".repeat(Math.max(0, START_HEARTS - hearts));
+    ctx.save(); ctx.shadowColor = "#ff3d6e"; ctx.shadowBlur = heartPop > 0 ? 18 : 6;
+    text(hs, 16, 72, heartPop > 0 ? 24 : 20, "#ff7a9a", "left");
+    ctx.restore();
+    if (heartPop > 25) text("+1 ❤️", 16 + START_HEARTS * 26 + 8, 100 - (50 - heartPop), 18, "#ff7a9a", "left");
+    if (freeze > 0 && state === "play") {
+      ctx.shadowColor = "#ff3d6e"; ctx.shadowBlur = 20;
+      text("💔 -1 heart", W / 2, H / 2 - 60, 34, "#ff7a9a");
+      ctx.shadowBlur = 0;
+    }
   } else {
   // progress bar for this level
   const progress = levelProgress();
@@ -2852,7 +2952,7 @@ function drawHUD(z) {
     ctx.shadowBlur = 0;
   }
   if (practice && state === "play") {
-    text("🧪 PRACTICE  ·  💀 " + practiceDeaths, W / 2, H - 18, 18, "#7dff3d");
+    text("🛟 RESPAWN MODE  ·  💀 " + practiceDeaths, W / 2, H - 18, 18, "#7dff3d");
     if (freeze > 0) {
       ctx.shadowColor = "#7dff3d"; ctx.shadowBlur = 20;
       text("Respawning...", W / 2, H / 2 - 60, 34, "#7dff3d");
@@ -3084,7 +3184,7 @@ function draw() {
       text(`♾️ ${endlessLast.toLocaleString()} m   ·   Best ${(save.endlessBest || 0).toLocaleString()} m` + (endlessNewBest ? "  🏆" : ""), W / 2, H / 2 + 25, 22);
       if (deadTimer <= 0) text("Press to run again", W / 2, H / 2 + 65, 18, "#aaa");
     } else {
-    text(tutorialMode ? "Tutorial" : levelName(level), W / 2, H / 2 + 25, 22);
+    text(tutorialMode ? "Practice" : levelName(level), W / 2, H / 2 + 25, 22);
     if (deadTimer <= 0) text("Press to try this level again", W / 2, H / 2 + 65, 18, "#aaa");
     }
   }
@@ -3093,9 +3193,9 @@ function draw() {
     ctx.shadowColor = z.wall; ctx.shadowBlur = 25;
     const last = !tutorialMode && !practice && level === LEVELS.length - 1;
     const worldEnd = !tutorialMode && !practice && !last && (level + 1) % LEVELS_PER_WORLD === 0;
-    const title = practice ? "PRACTICE COMPLETE!" : tutorialMode ? "TUTORIAL COMPLETE!" : last ? "YOU BEAT ALL " + WORLDS.length + " WORLDS!"
+    const title = practice ? "LEVEL DONE (RESPAWN MODE)" : tutorialMode ? "PRACTICE COMPLETE!" : last ? "YOU BEAT ALL " + WORLDS.length + " WORLDS!"
                 : worldEnd ? "WORLD " + (worldOf(level) + 1) + " COMPLETE!" : "LEVEL " + (level % LEVELS_PER_WORLD + 1) + " COMPLETE!";
-    const sub = practice ? `💀 ${practiceDeaths} crashes. Now beat it for real!` : tutorialMode ? "You're ready. Now try Level 1!" : last ? "You are a Neon Drift master 🏆"
+    const sub = practice ? `💀 ${practiceDeaths} crashes. Now beat it for real!` : tutorialMode ? "You're ready! Now try Adventure or Endless." : last ? "You are a Neon Drift master 🏆"
               : worldEnd ? "🔓 " + WORLDS[worldOf(level) + 1].name + " is unlocked!" : "Level " + ((level + 1) % LEVELS_PER_WORLD + 1) + " is unlocked";
     text(title, W / 2, H / 2 - 40, 44, z.wall);
     ctx.shadowBlur = 0;
