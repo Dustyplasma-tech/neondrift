@@ -1,0 +1,2507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Neon Drift</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05040f; overflow: hidden; color: #fff;
+               font-family: sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; margin: 0 auto; touch-action: none; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+             justify-content: safe center; gap: 14px; padding: 20px 0; box-sizing: border-box; background: rgba(5,4,15,0.82); overflow-y: auto; }
+  .tabs { display: flex; gap: 10px; }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+               gap: 12px; width: min(820px, 94vw); }
+  .lvl { background: #11102a; border: 2px solid #2a2850; border-radius: 12px; padding: 12px 8px;
+         text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center; }
+  .lvl.locked { opacity: 0.45; }
+  .lvl .num { font-size: 26px; font-weight: bold; }
+  .lvl .diff { font-size: 13px; color: #bbb; }
+  .lvl .pct { width: 100%; height: 22px; background: #2a2850; border-radius: 6px; position: relative; overflow: hidden; }
+  .lvl .pct div { height: 100%; }
+  .lvl .pct span { position: absolute; inset: 0; font: bold 14px/22px sans-serif; }
+  .lvl button { padding: 8px 14px; font-size: 16px; width: 100%; }
+  #doneBar { position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%); display: flex; gap: 14px; }
+  .hidden { display: none !important; }
+  h1 { font-size: 64px; margin: 0; color: #00e5ff; text-shadow: 0 0 20px #00e5ff; letter-spacing: 4px; }
+  h2 { margin: 0; color: #00e5ff; }
+  .sub { color: #ccc; margin: 0; }
+  button { font: bold 20px sans-serif; color: #05040f; background: #00e5ff; border: none;
+           border-radius: 10px; padding: 12px 34px; cursor: pointer; box-shadow: 0 0 14px #00e5ff88; }
+  button.alt { background: transparent; color: #00e5ff; border: 2px solid #00e5ff; }
+  #menuBtn { position: fixed; top: 10px; left: 120px; padding: 6px 14px; font-size: 14px; }
+  #homeBtn { position: fixed; top: 10px; left: 10px; padding: 6px 14px; font-size: 14px; z-index: 6; }
+  #menu { background: radial-gradient(ellipse at center, rgba(5,4,15,0.55) 0%, rgba(5,4,15,0) 70%); }
+  #menu button.alt, #homeBtn, #menuBtn { background: rgba(5,4,15,0.8); }
+  #menu h1 { text-shadow: 0 0 20px #00e5ff, 0 0 40px #ff3dd5; }
+  #skinGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+              gap: 12px; width: min(820px, 94vw); }
+  .card { background: #11102a; border: 2px solid #2a2850; border-radius: 12px; padding: 10px;
+          text-align: center; cursor: pointer; }
+  .card.locked { opacity: 0.55; cursor: default; }
+  .card.on { border-color: #00e5ff; box-shadow: 0 0 12px #00e5ff88; }
+  .card canvas { width: 140px; height: 60px; }
+  .card b { display: block; margin: 4px 0; }
+  .task { font-size: 13px; color: #bbb; min-height: 32px; }
+  .bar { height: 6px; background: #2a2850; border-radius: 3px; margin-top: 6px; overflow: hidden; }
+  .bar div { height: 100%; background: #7dff3d; }
+  #reelBox { position: relative; width: min(600px, 94vw); height: 112px; overflow: hidden; flex-shrink: 0;
+             border: 2px solid #2a2850; border-radius: 12px; background: #0b0a1e; }
+  #reel { display: flex; gap: 10px; padding: 10px; will-change: transform; }
+  .item { flex: 0 0 100px; height: 88px; background: #11102a; border-radius: 8px; border-bottom: 5px solid;
+          display: flex; flex-direction: column; align-items: center; font-size: 12px; box-sizing: border-box; }
+  .item canvas { width: 100px; height: 64px; }
+  #reelMarker { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; background: #fff;
+                box-shadow: 0 0 10px #fff; transform: translateX(-50%); }
+  #caseContents { display: grid; grid-template-columns: repeat(auto-fill, 110px); gap: 10px;
+                  width: min(820px, 94vw); justify-content: center; }
+  #caseContents .item { height: auto; padding-bottom: 4px; }
+  #caseContents .item b { font-size: 12px; }
+  button:disabled { opacity: 0.4; cursor: default; }
+  #gemBadge { position: fixed; top: 12px; right: 12px; z-index: 5; font: bold 26px sans-serif; color: #7ff6ff;
+              background: #11102a; border: 2px solid #7ff6ff; border-radius: 14px; padding: 6px 16px;
+              box-shadow: 0 0 14px #7ff6ff88; text-shadow: 0 0 10px #7ff6ff; }
+  #missionList { display: flex; flex-direction: column; gap: 8px; width: min(620px, 94vw); }
+  .mission { display: flex; align-items: center; gap: 12px; background: #11102a; border: 2px solid #2a2850;
+             border-radius: 12px; padding: 10px 14px; }
+  .mission.ready { border-color: #7dff3d; box-shadow: 0 0 12px #7dff3d66; }
+  .mission.claimed { opacity: 0.45; }
+  .mission .info { flex: 1; text-align: left; }
+  .mission .reward { color: #7ff6ff; font-weight: bold; white-space: nowrap; }
+  .mission button { font-size: 15px; padding: 8px 14px; background: #7dff3d; box-shadow: 0 0 10px #7dff3d88; }
+  .ownerTag { background: linear-gradient(#ffe66d, #ffb13d); color: #3a2400; font-size: 12px; font-weight: bold;
+              padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: middle; letter-spacing: 1px; }
+  .adminTag { background: linear-gradient(#ff5a78, #b3001e); color: #fff; font-size: 12px; font-weight: bold;
+              padding: 2px 7px; border-radius: 6px; margin-left: 6px; vertical-align: middle; letter-spacing: 1px;
+              box-shadow: 0 0 8px #e0115f; }
+  .verified.ruby { background: #e0115f; box-shadow: 0 0 8px #e0115f; }
+  .verified { display: inline-block; width: 18px; height: 18px; line-height: 18px; border-radius: 50%;
+              background: #1d9bf0; color: #fff; font-size: 12px; font-weight: bold; text-align: center;
+              margin-left: 5px; vertical-align: middle; box-shadow: 0 0 8px #1d9bf0; }
+  #profileList { display: flex; flex-direction: column; gap: 8px; width: min(560px, 92vw); }
+  .profile { display: flex; align-items: center; gap: 10px; background: #11102a; border: 2px solid #2a2850;
+             border-radius: 12px; padding: 8px 12px; text-align: left; }
+  .profile.me { border-color: #00e5ff; box-shadow: 0 0 10px #00e5ff55; }
+  .profile .who { flex: 1; }
+  .profile button { font-size: 14px; padding: 6px 12px; }
+  #lbList { display: flex; flex-direction: column; gap: 8px; width: min(560px, 92vw); }
+  .adminBox { background: #11102a; border: 2px solid #e0115f; border-radius: 12px; padding: 8px 16px 12px; margin: 6px 0; width: min(560px, 90vw); }
+  .adminBox h3 { margin: 4px 0 8px; color: #ff8fa6; }
+  .adminIn { font: bold 16px sans-serif; padding: 6px 8px; border-radius: 8px; border: 2px solid #ff3d6e; background: #1a0f22; color: #fff; }
+  .banRow { display: flex; align-items: center; gap: 8px; margin: 4px 0; text-align: left; }
+  .banRow .who { flex: 1; font-weight: bold; }
+  .lbRow { display: flex; align-items: center; gap: 12px; background: #11102a; border: 2px solid #2a2850;
+           border-radius: 12px; padding: 10px 14px; font-size: 18px; }
+  .lbRow.me { border-color: #00e5ff; box-shadow: 0 0 10px #00e5ff55; }
+  .lbRow .rank { width: 40px; font-size: 24px; text-align: center; font-weight: bold; color: #aaa; }
+  .lbRow .who { flex: 1; text-align: left; font-weight: bold; }
+  .lbRow .val { color: #7ff6ff; font-weight: bold; }
+  #toast { position: fixed; z-index: 10; top: 100px; left: 50%; transform: translateX(-50%); background: #7dff3d;
+           color: #05040f; font-weight: bold; padding: 10px 20px; border-radius: 10px;
+           box-shadow: 0 0 20px #7dff3d; transition: opacity 0.4s; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="menu" class="overlay">
+  <h1>NEON DRIFT</h1>
+  <button id="nameBtn" class="alt" style="font-size:17px;padding:6px 18px"></button>
+  <p class="sub">Hold to fly up · Let go to fly down · 2 worlds · 20 levels</p>
+  <button id="playBtn">▶ Play</button>
+  <button id="tutorialBtn" class="alt">📘 Tutorial</button>
+  <button id="skinsBtn" class="alt">🎨 Skins, Colors & Particles</button>
+  <button id="casesBtn" class="alt">🎁 Skin Cases</button>
+  <button id="missionsBtn" class="alt">📋 Diamond Tasks</button>
+  <button id="leaderBtn" class="alt">🏆 Leaderboard</button>
+  <button id="accountBtn" class="alt">👤 Account</button>
+  <button id="codeBtn" class="alt" style="font-size:14px;padding:6px 16px">🔑 Code</button>
+  <button id="adminBtn" class="hidden" style="font-size:15px;padding:7px 18px;background:linear-gradient(#ff5a78,#b3001e);color:#fff">🛡️ Admin Panel</button>
+  <p class="sub" id="menuInfo"></p>
+</div>
+
+<div id="skins" class="overlay hidden">
+  <div class="tabs"><button id="tabSkins">🚀 Skins</button><button id="tabColors" class="alt">🌈 Colors</button><button id="tabParticles" class="alt">✨ Particles</button></div>
+  <p class="sub">Finish the task to unlock it. Click to use it.</p>
+  <div id="skinGrid"></div>
+  <button id="backBtn" class="alt">← Back</button>
+</div>
+
+<div id="levels" class="overlay hidden">
+  <h2>Choose a level</h2>
+  <div class="tabs" id="worldTabs"></div>
+  <button id="practiceBtn" class="alt" style="font-size:15px;padding:7px 16px"></button>
+  <div id="levelGrid"></div>
+  <button id="levelsBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="doneBar" class="hidden">
+  <button id="levelsBtn2" class="alt">☰ Levels</button>
+  <button id="nextBtn">Next level ▶</button>
+</div>
+
+<button id="menuBtn" class="alt hidden">☰ Levels</button>
+<button id="homeBtn" class="alt hidden">🏠 Home</button>
+<div id="cases" class="overlay hidden">
+  <h2>🎁 Skin Cases</h2>
+  <div class="tabs" id="caseTabs"></div>
+  <p class="sub">You have <b id="orbCount" style="color:#7ff6ff">0</b> 💎 diamond orbs. Collect them in the levels!</p>
+  <div id="reelBox"><div id="reel"></div><div id="reelMarker"></div></div>
+  <p id="caseResult" class="sub">&nbsp;</p>
+  <button id="openCaseBtn">Open case</button>
+  <p class="sub">What's inside:</p>
+  <div id="caseContents"></div>
+  <button id="casesBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="missions" class="overlay hidden">
+  <h2>📋 Diamond Tasks</h2>
+  <p class="sub">Finish a task, then press Claim to get your 💎 diamonds.</p>
+  <div id="missionList"></div>
+  <button id="missionsBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="names" class="overlay hidden">
+  <h2>👤 Your name</h2>
+  <input id="nameInput" maxlength="16" autocomplete="off"
+         style="font: bold 22px sans-serif; padding: 10px 14px; border-radius: 10px; border: 2px solid #00e5ff;
+                background: #11102a; color: #fff; text-align: center; width: min(360px, 80vw);">
+  <p class="sub">2 to 16 letters, numbers, spaces, - or _</p>
+  <button id="saveNameBtn">Save</button>
+  <p id="nameMsg" class="sub">&nbsp;</p>
+  <button id="namesBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="leaderboard" class="overlay hidden">
+  <h2>🏆 Leaderboard</h2>
+  <div class="tabs" id="lbTabs"></div>
+  <div id="lbList"></div>
+  <p class="sub" style="max-width:520px">Ranks all players on this device. Add friends or family in 👤 Account to compete!</p>
+  <button id="lbBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="account" class="overlay hidden">
+  <h2>👤 Account</h2>
+  <p class="sub">Players on this device. Each player has their own progress.</p>
+  <div id="profileList"></div>
+  <div style="display:flex;gap:8px">
+    <input id="newProfileInput" maxlength="16" placeholder="New player name" autocomplete="off"
+           style="font: bold 16px sans-serif; padding: 8px 12px; border-radius: 10px; border: 2px solid #00e5ff; background: #11102a; color: #fff;">
+    <button id="newProfileBtn" style="font-size:16px;padding:8px 16px">➕ Add player</button>
+  </div>
+  <h2 style="font-size:20px;margin-top:8px">💾 Save code</h2>
+  <p class="sub">Use it to move your progress to another computer or browser. Keep it secret!</p>
+  <textarea id="saveCodeBox" rows="3" spellcheck="false"
+            style="width:min(560px,90vw);font:12px monospace;background:#11102a;color:#cfe;border:2px solid #2a2850;border-radius:10px;padding:8px;"></textarea>
+  <div style="display:flex;gap:8px">
+    <button id="getCodeBtn" class="alt" style="font-size:16px;padding:8px 16px">📤 Show my save code</button>
+    <button id="loadCodeBtn" class="alt" style="font-size:16px;padding:8px 16px">📥 Load save code</button>
+  </div>
+  <p id="accMsg" class="sub">&nbsp;</p>
+  <button id="accountBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="adminPanel" class="overlay hidden" style="overflow-y:auto;justify-content:flex-start;padding-top:20px">
+  <h2 style="color:#ff3d6e">🛡️ Admin Panel</h2>
+  <div class="adminBox" style="border-color:#ffd23f">
+    <h3 style="color:#ffd23f">🎯 Give stuff to</h3>
+    <select id="giveTo" class="adminIn" style="border-color:#ffd23f;min-width:220px"></select>
+  </div>
+  <div class="adminBox">
+    <h3>🔨 Ban a player</h3>
+    <div id="banList"></div>
+    <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
+      Ban for <input id="banAmount" type="number" min="1" max="999" value="10" class="adminIn" style="width:70px">
+      <select id="banUnit" class="adminIn">
+        <option value="60000">minutes</option><option value="3600000">hours</option>
+        <option value="86400000">days</option><option value="604800000">weeks</option>
+      </select>
+    </div>
+  </div>
+  <div class="adminBox">
+    <h3>🏁 Set level</h3>
+    <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
+      <select id="lvWorld" class="adminIn"><option value="0">World 1</option><option value="1">World 2</option></select>
+      <select id="lvNum" class="adminIn"></select>
+      <button id="setLevelBtn" style="font-size:15px;padding:7px 16px">Set level</button>
+    </div>
+    <small style="color:#aaa">Every level up to the one you pick gets unlocked.</small>
+  </div>
+  <div class="adminBox">
+    <h3>💎 Set diamonds</h3>
+    <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
+      <input id="gemAmount" type="number" min="0" max="999999" class="adminIn" style="width:120px">
+      <button id="setGemsBtn" style="font-size:15px;padding:7px 16px">Set diamonds</button>
+    </div>
+  </div>
+  <div class="adminBox">
+    <h3>🎁 Give items</h3>
+    <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:8px">
+      <select id="giveItem" class="adminIn" style="max-width:260px"></select>
+      <button id="giveItemBtn" style="font-size:15px;padding:7px 16px">Give</button>
+    </div>
+    <button id="allItemsBtn" style="font-size:15px;padding:7px 16px">Give every skin, color & particle</button><br>
+    <small id="giveNote" style="color:#aaa"></small>
+  </div>
+  <p id="adminMsg" class="sub">&nbsp;</p>
+  <button id="adminBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="banned" class="overlay hidden">
+  <h1 style="color:#ff3d6e">🔨 BANNED</h1>
+  <p class="sub" id="banText"></p>
+  <p style="font:bold 34px monospace;color:#fff" id="banTimer"></p>
+  <button id="bannedAccountBtn" class="alt">👤 Switch player</button>
+</div>
+
+<div id="codes" class="overlay hidden">
+  <h2>🔑 Enter a code</h2>
+  <input id="codeInput" maxlength="40" placeholder="SECRET-CODE" autocomplete="off"
+         style="font: bold 22px sans-serif; padding: 10px 14px; border-radius: 10px; border: 2px solid #00e5ff;
+                background: #11102a; color: #fff; text-align: center; text-transform: uppercase; width: min(360px, 80vw);">
+  <button id="redeemBtn">Redeem</button>
+  <p id="codeMsg" class="sub">&nbsp;</p>
+  <button id="codesBackBtn" class="alt">← Back</button>
+</div>
+
+<div id="gemBadge">💎 <span id="gemCount">0</span></div>
+<div id="toast"></div>
+
+<script>
+// =====================================================
+//  NEON DRIFT - a one-button wave game
+//  Hold = fly up.  Let go = fly down.  Don't touch anything!
+// =====================================================
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = 800, H = 450;          // game size (it gets scaled to fit the window)
+canvas.width = W; canvas.height = H;
+
+function fitToWindow() {
+  const scale = Math.min(window.innerWidth / W, window.innerHeight / H);
+  canvas.style.width = W * scale + "px";
+  canvas.style.height = H * scale + "px";
+  canvas.style.marginTop = (window.innerHeight - H * scale) / 2 + "px";
+}
+window.addEventListener("resize", fitToWindow);
+fitToWindow();
+
+// ---------- Settings (try changing these!) ----------
+const SPEED = 4.1;          // how fast the world moves (it always stays this speed)
+const PLAYER_X = 220;       // where the player sits on screen
+const SHIP_SIZE = 1.3;      // how big the ship is drawn
+const OUTLINE_COLOR = "#1e90ff"; // colour of the line around the ship
+const COL = 20;             // the tunnel is built from columns this wide
+const INTRO = 500;          // calm, straight part at the start of every level
+
+// ---------- Levels ----------
+// Each level gets harder. Change these numbers to make your own levels!
+//   length  = how long the level is
+//   gap     = how tall the tunnel is (smaller = harder)
+//   bend    = how steep the tunnel turns (bigger = harder, max about 16)
+//   every   = space between obstacles (smaller = more obstacles)
+//   types   = which obstacles can appear:
+//             "pillar" spike from the roof or floor   "saw" spinning saw
+//             "mover"  saw that moves up and down     "double" roof AND floor spikes with a hole
+//   World 2 only:
+//             "laser"  a beam that jumps between the top and bottom part   "slider" spike that grows and shrinks
+//             "orbit"  a saw that flies in a circle
+const LEVELS = [
+  // ===== WORLD 1 =====
+  { length: 4000, gap: 250, bend: 5,  every: 650, types: ["pillar"] },
+  { length: 4500, gap: 230, bend: 7,  every: 560, types: ["pillar", "saw"] },
+  { length: 5000, gap: 210, bend: 8,  every: 500, types: ["pillar", "saw"] },
+  { length: 5000, gap: 200, bend: 9,  every: 470, types: ["pillar", "saw", "mover"] },
+  { length: 5500, gap: 185, bend: 10, every: 430, types: ["saw", "mover", "double"] },
+  { length: 5500, gap: 170, bend: 11, every: 400, types: ["pillar", "saw", "mover", "double"] },
+  { length: 6000, gap: 160, bend: 12, every: 370, types: ["pillar", "mover", "double"] },
+  { length: 6000, gap: 145, bend: 13, every: 340, types: ["pillar", "saw", "mover", "double"] },
+  { length: 6500, gap: 135, bend: 14, every: 310, types: ["saw", "mover", "double"] },
+  { length: 7000, gap: 125, bend: 15, every: 280, types: ["pillar", "saw", "mover", "double"] },
+  // ===== WORLD 2 ===== (unlocks after Level 10)
+  { length: 4500, gap: 220, bend: 7,  every: 560, types: ["laser", "pillar"] },
+  { length: 5000, gap: 210, bend: 8,  every: 520, types: ["laser", "slider"] },
+  { length: 5000, gap: 200, bend: 9,  every: 480, types: ["slider", "saw", "laser"] },
+  { length: 5500, gap: 190, bend: 10, every: 450, types: ["orbit", "slider", "pillar"] },
+  { length: 5500, gap: 180, bend: 11, every: 420, types: ["orbit", "laser", "mover"] },
+  { length: 6000, gap: 170, bend: 12, every: 400, types: ["orbit", "slider", "laser", "double"] },
+  { length: 6000, gap: 160, bend: 13, every: 370, types: ["laser", "orbit", "mover", "slider"] },
+  { length: 6500, gap: 150, bend: 14, every: 350, types: ["orbit", "slider", "double", "laser"] },
+  { length: 7000, gap: 140, bend: 15, every: 330, types: ["laser", "orbit", "slider", "mover", "double"] },
+  { length: 8000, gap: 130, bend: 16, every: 310, types: ["laser", "orbit", "slider", "mover", "double", "saw"] },
+];
+const LEVELS_PER_WORLD = 10;
+const WORLDS = [
+  { name: "World 1 · Neon City" },
+  { name: "World 2 · Inferno Core" },
+];
+function worldOf(i) { return Math.floor(i / LEVELS_PER_WORLD); }
+function levelName(i) { return `World ${worldOf(i) + 1} · Level ${i % LEVELS_PER_WORLD + 1}`; }
+
+// The tutorial is a special easy level with tips on the screen.
+const TUTORIAL = { length: 3400, gap: 260, bend: 4, every: 330, types: ["pillar", "saw"] };
+// tips: shown while the player is between "from" and the next tip
+const TUTORIAL_TIPS = [
+  { from: 0,    text: "Hold Space, click or tap to fly UP ⬆" },
+  { from: 650,  text: "Let go to fly DOWN ⬇" },
+  { from: 1250, text: "Follow the tunnel. Don't touch the walls!" },
+  { from: 1900, text: "Dodge the spikes and saws!" },
+  { from: 2600, text: "Fly through 💎 to collect diamond orbs" },
+  { from: 3050, text: "Reach the finish line! 🏁" },
+];
+let tutorialMode = false;
+let practice = false;   // practice mode: respawn where you crashed (no rewards, no unlocks)
+let freeze = 0;         // practice: short pause after a crash
+let practiceDeaths = 0;
+let ghost = 0;        // tutorial: after a hit you can't crash for a moment
+let oops = 0;         // tutorial: how long to show "Oops!"
+function levelDef(i) { return tutorialMode ? TUTORIAL : LEVELS[i]; }
+
+// Each level has its own colours (they repeat if there are more levels).
+const ZONES = [
+  { wall: "#00e5ff", bg: "#05040f", hazard: "#ff3d81" },
+  { wall: "#ff3dd5", bg: "#0e0414", hazard: "#ffe03d" },
+  { wall: "#7dff3d", bg: "#040e06", hazard: "#ff6a3d" },
+  { wall: "#ffb13d", bg: "#120903", hazard: "#3dc5ff" },
+  { wall: "#a98bff", bg: "#07041a", hazard: "#ff3d3d" },
+];
+
+// World 2 colours: hot and dark
+const ZONES2 = [
+  { wall: "#ff5e3d", bg: "#140403", hazard: "#3dffd5" },
+  { wall: "#ffd23f", bg: "#100c02", hazard: "#ff3dd5" },
+  { wall: "#ff3d9a", bg: "#130209", hazard: "#d5ff3d" },
+  { wall: "#3dffd5", bg: "#02120f", hazard: "#ff5e3d" },
+  { wall: "#ffffff", bg: "#0b0b0b", hazard: "#ff3d3d" },
+];
+
+// ---------- Saved progress ----------
+// Everything is saved in the browser, so it is still there next time.
+// Each player profile on this device has its own save.
+const PROFILES_KEY = "neonDriftProfiles";
+let profiles = JSON.parse(localStorage.getItem(PROFILES_KEY) || "null");
+if (!profiles) {
+  const id = "p" + Date.now();
+  profiles = { current: id, list: [{ id, name: "" }] };
+  const old = localStorage.getItem("neonDriftSave");        // keep progress from before profiles existed
+  if (old) localStorage.setItem("neonDriftSave:" + id, old);
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+}
+const SAVE_KEY = "neonDriftSave:" + profiles.current;
+const save = Object.assign(
+  { games: 0, crashes: 0, levelsDone: 0, distance: 0, dodged: 0, cleanLevels: 0, orbs: 0, orbsTotal: 0, casesOpened: 0, tutorialDone: false },
+  JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")
+);
+if (!Array.isArray(save.best)) save.best = [];
+if (!Array.isArray(save.claimed)) save.claimed = [];
+if (!save.particle) save.particle = "none";
+if (!save.name) { save.name = "Player" + Math.floor(1000 + Math.random() * 9000); save.namedOnce = false; }
+if (save.version !== 2) {        // older save: keep the stats, start the new skins/colors list
+  save.version = 2; save.skin = "arrow"; save.color = "white"; save.unlocked = [];
+}
+function store() { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+// owner-only colours: take them away from anyone who isn't the owner
+if (!save.owner && !save.admin) {
+  save.unlocked = save.unlocked.filter(u => u !== "color:chromatic" && u !== "color:glitch");
+  if (save.color === "chromatic" || save.color === "glitch") save.color = "white";
+}
+function storeProfiles() {
+  const me = profiles.list.find(p => p.id === profiles.current);
+  if (me) me.name = save.name;
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+}
+storeProfiles();
+
+// ---------- Rewards: skins (ship shapes) and colors ----------
+// Each one has a task. When the task is done, it unlocks.
+//   need = which number from the save to check, goal = how much is needed
+const SKINS = [
+  { id: "arrow",    name: "Arrow",    task: "Free",                         need: null,          goal: 0 },
+  { id: "dart",     name: "Dart",     task: "Play 5 games",                 need: "games",       goal: 5 },
+  { id: "knife",    name: "Knife",    task: "Finish Level 1",               need: "levelsDone",  goal: 1 },
+  { id: "rocket",   name: "Rocket",   task: "Dodge 100 obstacles",          need: "dodged",      goal: 100 },
+  { id: "saucer",   name: "UFO",      task: "Crash 30 times (it happens!)", need: "crashes",     goal: 30 },
+  { id: "sword",    name: "Sword",    task: "Finish Level 4",               need: "levelsDone",  goal: 4 },
+  { id: "shuriken", name: "Shuriken", task: "Finish 3 levels without crashing", need: "cleanLevels", goal: 3 },
+  { id: "star",     name: "Star",     task: "Fly 50,000 m in total",        need: "distance",    goal: 50000 },
+  { id: "crown",    name: "Crown",    task: "Beat all of World 1",          need: "levelsDone",  goal: 10 },
+  { id: "spear",    name: "Spear",    task: "Finish the tutorial",          need: "tutorialDone", goal: 1 },
+  { id: "paper",    name: "Paper Plane", task: "Collect 50 diamond orbs",  need: "orbsTotal",   goal: 50 },
+  { id: "axe",      name: "Axe",      task: "Open 5 Skin Cases",            need: "casesOpened", goal: 5 },
+  { id: "bomb",     name: "Bomb",     task: "Crash 100 times",              need: "crashes",     goal: 100 },
+  { id: "hexstar",  name: "Hex Star", task: "Dodge 500 obstacles",          need: "dodged",      goal: 500 },
+  { id: "eye",      name: "Eye",      task: "Finish 10 levels without crashing", need: "cleanLevels", goal: 10 },
+  { id: "hammer",   name: "Hammer",   task: "Finish World 2 · Level 1",     need: "levelsDone",  goal: 11 },
+  { id: "feather",  name: "Feather",  task: "Fly 150,000 m in total",       need: "distance",    goal: 150000 },
+  { id: "prism",    name: "Prism Jet", task: "Collect 250 diamond orbs",    need: "orbsTotal",   goal: 250 },
+  { id: "flame",    name: "Flame",    task: "Beat all of World 2",          need: "levelsDone",  goal: 20 },
+  // code-only exclusive skins (hidden until you redeem the code)
+  { id: "vortex",   name: "🎟️ Vortex",  task: "🎟️ Code: Launch Pack",        need: "code_launch", goal: 1, secret: true },
+  { id: "planet",   name: "🎟️ Planet",  task: "🎟️ Code: Galaxy Pack",        need: "code_galaxy", goal: 1, secret: true },
+  { id: "banhammer", name: "🛡️ Ban Hammer", task: "🛡️ Admin only",            need: "admin",       goal: 1, secret: true },
+  { id: "owner",    name: "👑 Owner",  task: "🔑 Owner only",               need: "owner",       goal: 1, owner: true, secret: true },
+  // these skins only come from Skin Cases. pack = which case, rarity = how rare
+  // 🌿 Nature Case
+  { id: "leaf",      name: "Leaf",       pack: "nature", rarity: "common" },
+  { id: "fish",      name: "Fish",       pack: "nature", rarity: "common" },
+  { id: "heart",     name: "Heart",      pack: "nature", rarity: "common" },
+  { id: "moon",      name: "Moon",       pack: "nature", rarity: "rare" },
+  { id: "bolt",      name: "Bolt",       pack: "nature", rarity: "rare" },
+  { id: "butterfly", name: "Butterfly",  pack: "nature", rarity: "epic" },
+  { id: "sun",       name: "Sun",        pack: "nature", rarity: "legendary" },
+  // 👻 Spooky Case
+  { id: "pumpkin",   name: "Pumpkin",    pack: "spooky", rarity: "common" },
+  { id: "cat",       name: "Cat",        pack: "spooky", rarity: "common" },
+  { id: "ghost",     name: "Ghost",      pack: "spooky", rarity: "rare" },
+  { id: "bat",       name: "Bat",        pack: "spooky", rarity: "rare" },
+  { id: "witchhat",  name: "Witch Hat",  pack: "spooky", rarity: "epic" },
+  { id: "skull",     name: "Skull",      pack: "spooky", rarity: "legendary" },
+  // 🚀 Space Case
+  { id: "asteroid",  name: "Asteroid",   pack: "space",  rarity: "common" },
+  { id: "jet",       name: "Jet",        pack: "space",  rarity: "rare" },
+  { id: "alien",     name: "Alien",      pack: "space",  rarity: "epic" },
+  { id: "astro",     name: "Astronaut",  pack: "space",  rarity: "epic" },
+  { id: "blackhole", name: "Black Hole", pack: "space",  rarity: "legendary" },
+  // ⚔️ Heroes Case
+  { id: "shield",    name: "Shield",     pack: "heroes", rarity: "common" },
+  { id: "ninja",     name: "Ninja",      pack: "heroes", rarity: "rare" },
+  { id: "robot",     name: "Robot",      pack: "heroes", rarity: "rare" },
+  { id: "trident",   name: "Trident",    pack: "heroes", rarity: "epic" },
+  { id: "knight",    name: "Knight",     pack: "heroes", rarity: "legendary" },
+  { id: "gem",       name: "Gem",        pack: "heroes", rarity: "legendary" },
+];
+
+//   type = "solid" (one colour), "rainbow" (all colours moving), "chromatic" (shines in every colour),
+//          "glitch" (green that glitches into black)
+const COLORS = [
+  { id: "white",     name: "White",     type: "solid", value: "#ffffff", task: "Free",                  need: null,          goal: 0 },
+  { id: "ember",     name: "Ember",     type: "solid", value: "#ff7a2f", task: "Play 10 games",         need: "games",       goal: 10 },
+  { id: "mint",      name: "Mint",      type: "solid", value: "#5dffb0", task: "Finish Level 2",        need: "levelsDone",  goal: 2 },
+  { id: "gold",      name: "Gold",      type: "solid", value: "#ffd23f", task: "Dodge 250 obstacles",   need: "dodged",      goal: 250 },
+  { id: "ruby",      name: "Ruby",      type: "solid", value: "#ff3d5a", task: "Finish Level 3",        need: "levelsDone",  goal: 3 },
+  { id: "ocean",     name: "Ocean",     type: "solid", value: "#3d8bff", task: "Fly 20,000 m in total", need: "distance",    goal: 20000 },
+  { id: "violet",    name: "Violet",    type: "solid", value: "#b45dff", task: "Finish Level 6",        need: "levelsDone",  goal: 6 },
+  { id: "rainbow",   name: "Rainbow",   type: "rainbow",                 task: "Finish Level 8",        need: "levelsDone",  goal: 8 },
+  { id: "chromatic", name: "👑 Chromatic", type: "chromatic",            task: "🔑 Owner only",          need: "owner",       goal: 1, owner: true, secret: true },
+  { id: "sunset",    name: "🎟️ Sunset",  type: "sunset",                 task: "🎟️ Code: Launch Pack",   need: "code_launch", goal: 1, secret: true },
+  { id: "galaxy",    name: "🎟️ Galaxy",  type: "galaxy",                 task: "🎟️ Code: Galaxy Pack",   need: "code_galaxy", goal: 1, secret: true },
+  { id: "toxic",     name: "🎟️ Toxic",   type: "toxic",                  task: "🎟️ Code: Toxic Pack",    need: "code_toxic",  goal: 1, secret: true },
+  { id: "rubyflame", name: "🛡️ Ruby Flame", type: "admin",              task: "🛡️ Admin only",          need: "admin",       goal: 1, secret: true },
+  { id: "ownergold", name: "👑 Owner Gold-Diamond", type: "owner",               task: "🔑 Owner only",          need: "owner",       goal: 1, owner: true, secret: true },
+  { id: "glitch",    name: "👑 Glitch",  type: "glitch",                  task: "🔑 Owner only",          need: "owner",       goal: 1, owner: true, secret: true },
+];
+
+const GLITCH_GREEN = "#39ff14";
+// a "random" number that stays the same for a short moment, so glitches stutter
+function glitchNoise(i) {
+  const n = Math.sin(i * 12.9898 + Math.floor(Date.now() / 90) * 78.233) * 43758.5453;
+  return n - Math.floor(n);
+}
+
+// ---------- Diamond Tasks ----------
+// Finish these to earn diamond orbs. Each one can be claimed once.
+const MISSIONS = [
+  { id: "m_games3",   task: "Play 3 games",                      need: "games",       goal: 3,      reward: 5 },
+  { id: "m_tut",      task: "Finish the tutorial",               need: "tutorialDone", goal: 1,     reward: 10 },
+  { id: "m_lv1",      task: "Finish World 1 · Level 1",          need: "levelsDone",  goal: 1,      reward: 5 },
+  { id: "m_orbs25",   task: "Collect 25 diamond orbs",           need: "orbsTotal",   goal: 25,     reward: 5 },
+  { id: "m_dodge50",  task: "Dodge 50 obstacles",                need: "dodged",      goal: 50,     reward: 5 },
+  { id: "m_lv3",      task: "Finish World 1 · Level 3",          need: "levelsDone",  goal: 3,      reward: 10 },
+  { id: "m_case3",    task: "Open 3 Skin Cases",                 need: "casesOpened", goal: 3,      reward: 10 },
+  { id: "m_far1",     task: "Fly 10,000 m in total",             need: "distance",    goal: 10000,  reward: 10 },
+  { id: "m_lv5",      task: "Finish World 1 · Level 5",          need: "levelsDone",  goal: 5,      reward: 15 },
+  { id: "m_dodge200", task: "Dodge 200 obstacles",               need: "dodged",      goal: 200,    reward: 10 },
+  { id: "m_crash50",  task: "Crash 50 times (never give up!)",   need: "crashes",     goal: 50,     reward: 10 },
+  { id: "m_clean5",   task: "Finish 5 levels without crashing",  need: "cleanLevels", goal: 5,      reward: 20 },
+  { id: "m_lv10",     task: "Beat all of World 1",               need: "levelsDone",  goal: 10,     reward: 30 },
+  { id: "m_far2",     task: "Fly 50,000 m in total",             need: "distance",    goal: 50000,  reward: 25 },
+  { id: "m_w2lv1",    task: "Finish World 2 · Level 1",          need: "levelsDone",  goal: 11,     reward: 15 },
+  { id: "m_w2lv5",    task: "Finish World 2 · Level 5",          need: "levelsDone",  goal: 15,     reward: 25 },
+  { id: "m_dodge1k",  task: "Dodge 1,000 obstacles",             need: "dodged",      goal: 1000,   reward: 30 },
+  { id: "m_w2",       task: "Beat all of World 2",               need: "levelsDone",  goal: 20,     reward: 60 },
+];
+function missionDone(m) { return Number(save[m.need] || 0) >= m.goal; }
+function missionsReady() { return MISSIONS.filter(m => missionDone(m) && !save.claimed.includes(m.id)).length; }
+
+function buildMissions() {
+  const list = document.getElementById("missionList");
+  list.innerHTML = "";
+  // ready to claim first, then not done yet, then already claimed
+  const order = m => save.claimed.includes(m.id) ? 2 : missionDone(m) ? 0 : 1;
+  for (const m of [...MISSIONS].sort((a, b) => order(a) - order(b))) {
+    const claimed = save.claimed.includes(m.id), done = missionDone(m);
+    const have = Math.floor(Math.min(Number(save[m.need] || 0), m.goal));
+    const el = document.createElement("div");
+    el.className = "mission" + (claimed ? " claimed" : done ? " ready" : "");
+    el.innerHTML = `<div class="info"><b>${m.task}</b>
+        <div class="bar"><div style="width:${have / m.goal * 100}%"></div></div>
+        <small style="color:#aaa">${have.toLocaleString()} / ${m.goal.toLocaleString()}</small></div>
+      <div class="reward">💎 ${m.reward}</div>` +
+      (claimed ? `<div>✔</div>` : done ? `<button>Claim</button>` : `<div style="width:60px"></div>`);
+    if (done && !claimed) el.querySelector("button").onclick = () => {
+      save.claimed.push(m.id); save.orbs += m.reward; store();
+      showToast(`💎 +${m.reward} diamonds!`);
+      document.getElementById("gemCount").textContent = save.orbs;
+      buildMissions();
+    };
+    list.appendChild(el);
+  }
+  updateMissionsButton();
+}
+function updateMissionsButton() {
+  const n = missionsReady();
+  document.getElementById("missionsBtn").textContent = "📋 Diamond Tasks" + (n ? ` (${n} ready!)` : "");
+}
+
+// ---------- Name badges: OWNER (gold) and ADMIN (ruby red) ----------
+function nameIcon(sv) { return sv.owner ? "👑" : sv.admin ? "🛡️" : "👤"; }
+function badgeHTML(sv) {
+  let h = "";
+  if (sv.owner) h += `<span class="ownerTag">OWNER</span><span class="verified">✓</span>`;
+  if (sv.admin) h += `<span class="adminTag">ADMIN</span><span class="verified ruby">✓</span>`;
+  return h;
+}
+
+// ---------- Player name ----------
+const NAME_PRICE = 20;   // diamonds to change your name (the first time is free)
+function namePrice() { return save.namedOnce ? NAME_PRICE : 0; }
+function updateNameButton() {
+  // only the owner gets the OWNER tag and the blue checkmark
+  const badges = badgeHTML(save);
+  const safeName = save.name.replace(/[<>&]/g, "");
+  document.getElementById("nameBtn").innerHTML = `${nameIcon(save)} ${safeName}${badges}  ✏️`;
+}
+function openNameScreen() {
+  showScreen("names");
+  const input = document.getElementById("nameInput");
+  input.value = save.name;
+  const price = namePrice();
+  document.getElementById("saveNameBtn").textContent = price ? `Change name · 💎 ${price}` : "Save name · Free (first time)";
+  document.getElementById("nameMsg").innerHTML = "&nbsp;";
+}
+function saveName() {
+  const msg = document.getElementById("nameMsg");
+  const name = document.getElementById("nameInput").value.trim().replace(/\s+/g, " ");
+  const price = namePrice();
+  if (!/^[A-Za-z0-9 _-]{2,16}$/.test(name)) { msg.textContent = "Use 2 to 16 letters, numbers, spaces, - or _"; return; }
+  if (name === save.name) { msg.textContent = "That's already your name."; return; }
+  if (save.orbs < price) { msg.textContent = `You need ${price - save.orbs} more 💎 to change your name.`; return; }
+  save.orbs -= price; save.name = name; save.namedOnce = true; store(); storeProfiles();
+  document.getElementById("gemCount").textContent = save.orbs;
+  showToast(`👤 Your name is now ${name}!`);
+  showScreen("menu");
+}
+
+// ---------- Account: player profiles and save codes ----------
+function readSave(id) {
+  try { return JSON.parse(localStorage.getItem("neonDriftSave:" + id) || "{}"); } catch (e) { return {}; }
+}
+function buildAccount() {
+  const list = document.getElementById("profileList");
+  list.innerHTML = "";
+  for (const pr of profiles.list) {
+    const me = pr.id === profiles.current;
+    const sv = me ? save : readSave(pr.id);
+    const el = document.createElement("div");
+    el.className = "profile" + (me ? " me" : "");
+    el.innerHTML = `<div class="who"><b>${(sv.name || pr.name || "New player").replace(/[<>&]/g, "")}</b><br>
+      <small style="color:#aaa">${levelName(Math.min(LEVELS.length - 1, sv.levelsDone || 0))} · 💎 ${sv.orbs || 0}</small></div>`;
+    if (me) {
+      el.insertAdjacentHTML("beforeend", `<span style="color:#00e5ff;font-weight:bold">▶ Playing</span>`);
+    } else {
+      const sw = document.createElement("button"); sw.textContent = "Switch";
+      sw.onclick = () => { profiles.current = pr.id; localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles)); location.reload(); };
+      const del = document.createElement("button"); del.textContent = "🗑"; del.className = "alt";
+      del.onclick = () => {
+        if (del.textContent !== "Sure?") { del.textContent = "Sure?"; return; }     // press twice to delete
+        profiles.list = profiles.list.filter(x => x.id !== pr.id);
+        localStorage.removeItem("neonDriftSave:" + pr.id);
+        storeProfiles(); buildAccount();
+      };
+      el.append(sw, del);
+    }
+    list.appendChild(el);
+  }
+}
+function addProfile() {
+  const msg = document.getElementById("accMsg");
+  const name = document.getElementById("newProfileInput").value.trim().replace(/\s+/g, " ");
+  if (!/^[A-Za-z0-9 _-]{2,16}$/.test(name)) { msg.textContent = "Use 2 to 16 letters, numbers, spaces, - or _"; return; }
+  if (profiles.list.length >= 8) { msg.textContent = "You can have up to 8 players on one device."; return; }
+  const id = "p" + Date.now();
+  profiles.list.push({ id, name });
+  localStorage.setItem("neonDriftSave:" + id, JSON.stringify({ name, namedOnce: true }));
+  profiles.current = id;
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  location.reload();                                  // start fresh as the new player
+}
+function makeSaveCode() {
+  return "ND1-" + btoa(unescape(encodeURIComponent(JSON.stringify(save))));
+}
+function loadSaveCode() {
+  const msg = document.getElementById("accMsg");
+  const box = document.getElementById("saveCodeBox");
+  const loadBtn = document.getElementById("loadCodeBtn");
+  let data;
+  try {
+    const code = box.value.trim();
+    if (!code.startsWith("ND1-")) throw new Error();
+    data = JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
+    if (typeof data !== "object" || typeof data.games !== "number") throw new Error();
+  } catch (e) { msg.textContent = "That save code doesn't work. Paste the whole code."; return; }
+  if (loadBtn.dataset.sure !== "1") {                 // press twice, because it replaces this player's progress
+    loadBtn.dataset.sure = "1"; loadBtn.textContent = "⚠️ Replace my progress?";
+    msg.textContent = `This code is "${String(data.name || "Player").replace(/[<>&]/g, "")}" with 💎 ${data.orbs || 0}. Press again to load it.`;
+    return;
+  }
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  location.reload();
+}
+
+// ---------- Leaderboard (players on this device) ----------
+const BOARDS = [
+  { id: "diamonds", name: "💎 Most diamonds",
+    score: sv => sv.orbs || 0, show: sv => `💎 ${sv.orbs || 0}` },
+  { id: "level", name: "🏁 Furthest level",
+    score: sv => sv.levelsDone || 0,
+    show: sv => sv.levelsDone ? levelName(Math.min(LEVELS.length, sv.levelsDone) - 1) : "Not started" },
+  { id: "skins", name: "🎨 Most skins",
+    score: sv => 1 + (sv.unlocked || []).filter(u => u.startsWith("skin:")).length,
+    show: sv => `${1 + (sv.unlocked || []).filter(u => u.startsWith("skin:")).length} skins` },
+];
+let board = "diamonds";
+function buildLeaderboard() {
+  const tabs = document.getElementById("lbTabs");
+  tabs.innerHTML = "";
+  for (const b of BOARDS) {
+    const btn = document.createElement("button");
+    btn.textContent = b.name; btn.className = b.id === board ? "" : "alt";
+    btn.style.fontSize = "15px"; btn.style.padding = "8px 14px";
+    btn.onclick = () => { board = b.id; buildLeaderboard(); };
+    tabs.appendChild(btn);
+  }
+  const b = BOARDS.find(x => x.id === board);
+  const players = profiles.list.map(pr => ({ id: pr.id, sv: pr.id === profiles.current ? save : readSave(pr.id) }))
+                               .sort((x, y) => b.score(y.sv) - b.score(x.sv));
+  const list = document.getElementById("lbList");
+  list.innerHTML = "";
+  players.forEach(({ id, sv }, i) => {
+    const el = document.createElement("div");
+    el.className = "lbRow" + (id === profiles.current ? " me" : "");
+    const name = String(sv.name || "Player").replace(/[<>&]/g, "");
+    const badges = badgeHTML(sv);
+    el.innerHTML = `<div class="rank">${["🥇", "🥈", "🥉"][i] || i + 1}</div>
+      <div class="who">${nameIcon(sv)} ${name}${badges}</div><div class="val">${b.show(sv)}</div>`;
+    list.appendChild(el);
+  });
+}
+
+// ---------- Admin Panel (only for the owner) ----------
+// Bans work for the players on this device (there is no server).
+function isBanned() { return (save.bannedUntil || 0) > Date.now(); }
+function timeLeft(ms) {
+  const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
+        m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return (d ? d + "d " : "") + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
+}
+function updateBanTimer() {
+  const left = (save.bannedUntil || 0) - Date.now();
+  if (left <= 0) {
+    if (!document.getElementById("banned").classList.contains("hidden")) { showScreen("menu"); showToast("✅ Your ban is over. Welcome back!"); }
+    return;
+  }
+  document.getElementById("banText").textContent = `${String(save.name).replace(/[<>&]/g, "")}, an admin banned you. You can play again in:`;
+  document.getElementById("banTimer").textContent = timeLeft(left);
+}
+setInterval(updateBanTimer, 1000);
+function writeSave(id, sv) { localStorage.setItem("neonDriftSave:" + id, JSON.stringify(sv)); }
+function buildAdminPanel() {
+  const list = document.getElementById("banList");
+  list.innerHTML = "";
+  const others = profiles.list.filter(pr => pr.id !== profiles.current);
+  if (!others.length) list.innerHTML = `<small style="color:#aaa">No other players on this device yet. Add them in 👤 Account.</small>`;
+  for (const pr of others) {
+    const sv = readSave(pr.id);
+    const el = document.createElement("div"); el.className = "banRow";
+    const banned = (sv.bannedUntil || 0) > Date.now();
+    el.innerHTML = `<div class="who">${nameIcon(sv)} ${String(sv.name || pr.name || "Player").replace(/[<>&]/g, "")}${badgeHTML(sv)}<br>
+      <small style="color:${banned ? "#ff6b8a" : "#7dff3d"}">${banned ? "🔨 Banned · " + timeLeft(sv.bannedUntil - Date.now()) + " left" : "✅ Not banned"}</small></div>`;
+    const btn = document.createElement("button");
+    btn.style.fontSize = "14px"; btn.style.padding = "6px 12px";
+    if (sv.owner) { btn.textContent = "👑 Can't ban owner"; btn.disabled = true; btn.className = "alt"; }
+    else if (banned) {
+      btn.textContent = "Unban"; btn.className = "alt";
+      btn.onclick = () => { delete sv.bannedUntil; writeSave(pr.id, sv); adminMsg(`✅ ${sv.name} is unbanned.`); buildAdminPanel(); };
+    } else {
+      btn.textContent = "🔨 Ban";
+      btn.onclick = () => {
+        const n = Math.max(1, Math.min(999, Math.floor(+document.getElementById("banAmount").value || 0)));
+        const unit = +document.getElementById("banUnit").value;
+        sv.bannedUntil = Date.now() + n * unit; writeSave(pr.id, sv);
+        adminMsg(`🔨 ${sv.name} is banned for ${n} ${document.getElementById("banUnit").selectedOptions[0].text}.`);
+        buildAdminPanel();
+      };
+    }
+    el.appendChild(btn); list.appendChild(el);
+  }
+  fillLevelNums();
+  const sel = document.getElementById("giveTo"), keep = sel.value;
+  sel.innerHTML = "";
+  for (const pr of profiles.list) {
+    const sv = pr.id === profiles.current ? save : readSave(pr.id);
+    const nm = String(sv.name || pr.name || "Player").replace(/[<>&]/g, "");
+    sel.insertAdjacentHTML("beforeend", `<option value="${pr.id}">${nameIcon(sv)} ${nm}${pr.id === profiles.current ? " (me)" : ""}</option>`);
+  }
+  if (keep && profiles.list.some(pr => pr.id === keep)) sel.value = keep;
+  fillGiveItems();
+}
+function setMyGems() {
+  const t = target();
+  const n = Math.floor(+document.getElementById("gemAmount").value);
+  if (!(n >= 0 && n <= 999999)) { adminMsg("Pick a number from 0 to 999999."); return; }
+  t.sv.orbs = n; saveTarget(t);
+  document.getElementById("gemCount").textContent = save.orbs;
+  adminMsg(`💎 ${t.me ? "You now have" : t.who + " now has"} ${n} diamonds.`);
+}
+function adminMsg(t) { document.getElementById("adminMsg").textContent = t; }
+function fillLevelNums() {
+  const sel = document.getElementById("lvNum"), keep = sel.value;
+  sel.innerHTML = "";
+  for (let i = 1; i <= LEVELS_PER_WORLD; i++) sel.insertAdjacentHTML("beforeend", `<option value="${i}">Level ${i}</option>`);
+  if (keep) sel.value = keep;
+}
+// who gets the stuff: me, or another player on this device
+function target() {
+  const id = document.getElementById("giveTo").value || profiles.current;
+  if (id === profiles.current) return { me: true, sv: save, who: "You" };
+  const sv = readSave(id);
+  if (sv.version !== 2) {                       // make sure the save is in the current format
+    Object.assign(sv, { version: 2, skin: sv.skin || "arrow", color: sv.color || "white", unlocked: sv.unlocked || [] });
+  }
+  if (!Array.isArray(sv.unlocked)) sv.unlocked = [];
+  return { me: false, id, sv, who: String(sv.name || "Player").replace(/[<>&]/g, "") };
+}
+function saveTarget(t) { if (t.me) store(); else writeSave(t.id, t.sv); }
+// owner-only and admin-only items can only go to owners and admins
+function canGet(sv, r) { return !r.secret || sv.owner || sv.admin; }
+function giveList(sv) {
+  const out = [];
+  for (const [kind, list, word] of [["skin", SKINS, "🚀 Skins"], ["color", COLORS, "🌈 Colors"], ["particle", PARTICLES, "✨ Particles"]])
+    for (const r of list) if (r.need !== null && canGet(sv, r)) out.push({ kind, r, word });
+  return out;
+}
+function fillGiveItems() {
+  const t = target(), sel = document.getElementById("giveItem");
+  sel.innerHTML = "";
+  let group = null, cur = "";
+  for (const { kind, r, word } of giveList(t.sv)) {
+    if (word !== cur) { group = document.createElement("optgroup"); group.label = word; sel.appendChild(group); cur = word; }
+    const has = t.sv.unlocked.includes(kind + ":" + r.id);
+    group.insertAdjacentHTML("beforeend", `<option value="${kind}:${r.id}">${has ? "✓ " : ""}${r.name}</option>`);
+  }
+  document.getElementById("giveNote").textContent = (t.sv.owner || t.sv.admin) ? "Owner and admin items included."
+    : "Owner-only and admin-only items can't be given to normal players.";
+  document.getElementById("gemAmount").value = t.sv.orbs || 0;
+}
+function giveTaskRewards(sv) {                  // unlock task rewards the player has now earned
+  for (const [kind, list] of [["skin", SKINS], ["color", COLORS], ["particle", PARTICLES]])
+    for (const r of list)
+      if (r.need && !r.rarity && canGet(sv, r) && (sv[r.need] || 0) >= r.goal && !sv.unlocked.includes(kind + ":" + r.id)) sv.unlocked.push(kind + ":" + r.id);
+}
+function setMyLevel() {
+  const t = target();
+  const idx = +document.getElementById("lvWorld").value * LEVELS_PER_WORLD + (+document.getElementById("lvNum").value) - 1;
+  t.sv.levelsDone = idx;                      // this level and all before it are open
+  t.sv.tutorialDone = true;
+  if (t.me) checkTasks(); else giveTaskRewards(t.sv);
+  saveTarget(t); fillGiveItems();
+  adminMsg(`🏁 ${t.me ? "You are" : t.who + " is"} now at ${levelName(idx)}. All levels up to it are unlocked.`);
+}
+function giveItem() {
+  const t = target(), key = document.getElementById("giveItem").value;
+  const item = giveList(t.sv).find(x => x.kind + ":" + x.r.id === key);
+  if (!item) return;
+  if (t.sv.unlocked.includes(key)) { adminMsg(`${t.me ? "You already have" : t.who + " already has"} ${item.r.name}.`); return; }
+  t.sv.unlocked.push(key); saveTarget(t); fillGiveItems();
+  document.getElementById("giveItem").value = key;
+  adminMsg(`🎁 Gave ${item.r.name} to ${t.me ? "you" : t.who}!`);
+}
+function unlockEverything() {
+  const t = target();
+  let n = 0;
+  for (const { kind, r } of giveList(t.sv)) if (!t.sv.unlocked.includes(kind + ":" + r.id)) { t.sv.unlocked.push(kind + ":" + r.id); n++; }
+  saveTarget(t); fillGiveItems();
+  adminMsg(n ? `🎁 Gave ${n} new items to ${t.me ? "you" : t.who}!` : `${t.me ? "You already have" : t.who + " already has"} everything 🎉`);
+}
+
+// ---------- Secret codes ----------
+// Only a scrambled version (a "hash") of the code is stored here, so people
+// reading this file can't see the code itself.
+function hashCode(str, seed = 7) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
+}
+const OWNER_CODE_HASH = 7778868249434899;
+const ADMIN_CODE_HASH = 7993743138809818;   // gives the ruby red ADMIN badge
+// reward codes: each one unlocks an exclusive pack (a skin, a colour and/or a particle effect)
+const REWARD_CODES = [
+  { hash: 1994890829883588, flag: "code_launch", pack: "🚀 Launch Pack", items: "Vortex skin, Sunset color, Rockets particles" },
+  { hash: 2637978953503558, flag: "code_galaxy", pack: "🌌 Galaxy Pack", items: "Planet skin, Galaxy color, Aliens particles" },
+  { hash: 4094901834531289, flag: "code_toxic",  pack: "☢️ Toxic Pack",  items: "Toxic color, Radioactive particles" },
+];
+
+function redeemCode() {
+  const input = document.getElementById("codeInput");
+  const msg = document.getElementById("codeMsg");
+  const code = input.value.trim().toUpperCase();
+  if (hashCode(code) === OWNER_CODE_HASH) {
+    if (save.owner) { msg.innerHTML = "You already have the owner rewards 👑"; return; }
+    save.owner = 1;
+    checkTasks();
+    msg.innerHTML = `<b style="color:#ffd23f">👑 Welcome, owner!</b> You got the Owner skin and Owner Gold color.`;
+  } else if (hashCode(code) === ADMIN_CODE_HASH) {
+    if (save.admin) { msg.textContent = "This player is already an admin 🛡️"; input.value = ""; return; }
+    save.admin = 1; checkTasks();
+    msg.innerHTML = `<b style="color:#ff3d6e">🛡️ You are now an ADMIN!</b> You got the ruby red ADMIN badge, the Ban Hammer skin, the Ruby Flame color and Admin Power particles.`;
+  } else if (REWARD_CODES.some(rc => rc.hash === hashCode(code))) {
+    const rc = REWARD_CODES.find(x => x.hash === hashCode(code));
+    if (save[rc.flag]) { msg.textContent = `You already redeemed the ${rc.pack}.`; input.value = ""; return; }
+    save[rc.flag] = 1;
+    checkTasks();
+    msg.innerHTML = `<b style="color:#7dff3d">🎟️ ${rc.pack} unlocked!</b><br>${rc.items}. Find them in Skins, Colors & Particles.`;
+  } else {
+    msg.textContent = "That code doesn't work.";
+  }
+  input.value = "";
+}
+
+// ---------- Skin Case ----------
+const CASE_PRICE = 10;        // diamond orbs needed to open one case
+const DUPLICATE_REFUND = 4;   // orbs you get back if you already own the skin
+// chance (in %) for each rarity. They add up to 100.
+const RARITIES = {
+  common:    { name: "Common",    chance: 55, color: "#9aa4b5" },
+  rare:      { name: "Rare",      chance: 28, color: "#3d8bff" },
+  epic:      { name: "Epic",      chance: 13, color: "#b45dff" },
+  legendary: { name: "Legendary", chance: 4,  color: "#ffb13d" },
+};
+// the cases, each with its own theme
+const CASES = [
+  { id: "nature", name: "Case 1 · Nature", emoji: "🌿", color: "#5dff8a" },
+  { id: "spooky", name: "Case 2 · Spooky", emoji: "👻", color: "#ff8a2f" },
+  { id: "space",  name: "Case 3 · Space",  emoji: "🚀", color: "#7f7dff" },
+  { id: "heroes", name: "Case 4 · Heroes", emoji: "⚔️", color: "#ffd23f" },
+];
+const RARITY_ORDER = Object.keys(RARITIES);
+function skinsInCase(caseId) {
+  return SKINS.filter(s => s.pack === caseId)
+    .sort((a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity));
+}
+// each skin's chance = its rarity's chance, shared by the skins of that rarity in its case
+function skinChance(s) {
+  const inCase = skinsInCase(s.pack);
+  const total = RARITY_ORDER.filter(r => inCase.some(x => x.rarity === r))
+                            .reduce((sum, r) => sum + RARITIES[r].chance, 0);
+  return RARITIES[s.rarity].chance / total * 100 / inCase.filter(x => x.rarity === s.rarity).length;
+}
+for (const s of SKINS.filter(s => s.pack)) {
+  const cs = CASES.find(c => c.id === s.pack);
+  s.task = `${cs.emoji} ${cs.name} · ${RARITIES[s.rarity].name} (${skinChance(s).toFixed(1)}%)`;
+}
+function rollSkin(caseId) {
+  const list = skinsInCase(caseId);
+  let x = Math.random() * 100;
+  for (const s of list) { x -= skinChance(s); if (x <= 0) return s; }
+  return list[list.length - 1];
+}
+
+// owner colour: slowly changes from gold to diamond (icy blue-white) and back, with a shimmer
+// It stays gold for a moment, switches quickly, stays diamond for a moment, and so on.
+function ownerMix(offset = 0) {
+  const w = Math.sin(Date.now() / 700 - offset * 0.02);
+  return Math.min(1, Math.max(0, 0.5 + w * 1.6));          // 0 = gold, 1 = diamond
+}
+function ownerColor(offset = 0, extraLight = 0) {
+  const m = ownerMix(offset);
+  const shine = 0.92 + 0.08 * Math.sin(Date.now() / 120 + offset * 0.7) + extraLight;
+  // deep gold (255,176,0)  ->  bright diamond blue (80,215,255)
+  const r = (255 + (80 - 255) * m) * shine, g = (176 + (215 - 176) * m) * shine, b = (0 + (255 - 0) * m) * shine;
+  return `rgb(${Math.min(255, r) | 0}, ${Math.min(255, g) | 0}, ${Math.min(255, b) | 0})`;
+}
+
+// ---------- Particles: little emojis that fly out behind your ship ----------
+const PARTICLES = [
+  { id: "none",      name: "None",       emojis: [],                 task: "Free",                          need: null,          goal: 0 },
+  { id: "hearts",    name: "Hearts",     emojis: ["❤️", "💖"],        task: "Play 3 games",                  need: "games",       goal: 3 },
+  { id: "stars",     name: "Stars",      emojis: ["⭐", "🌟"],        task: "Finish World 1 · Level 2",      need: "levelsDone",  goal: 2 },
+  { id: "flowers",   name: "Flowers",    emojis: ["🌸", "🌼"],        task: "Collect 30 diamond orbs",       need: "orbsTotal",   goal: 30 },
+  { id: "music",     name: "Music",      emojis: ["🎵", "🎶"],        task: "Dodge 150 obstacles",           need: "dodged",      goal: 150 },
+  { id: "fire",      name: "Fire",       emojis: ["🔥"],              task: "Finish World 1 · Level 4",      need: "levelsDone",  goal: 4 },
+  { id: "snow",      name: "Snow",       emojis: ["❄️"],              task: "Fly 25,000 m in total",         need: "distance",    goal: 25000 },
+  { id: "ghosts",    name: "Ghosts",     emojis: ["👻"],              task: "Crash 40 times",                need: "crashes",     goal: 40 },
+  { id: "lightning", name: "Lightning",  emojis: ["⚡"],              task: "Finish World 1 · Level 7",      need: "levelsDone",  goal: 7 },
+  { id: "pizza",     name: "Pizza",      emojis: ["🍕", "🍔", "🍟"],  task: "Open 8 Skin Cases",             need: "casesOpened", goal: 8 },
+  { id: "diamonds",  name: "Diamonds",   emojis: ["💎"],              task: "Collect 150 diamond orbs",      need: "orbsTotal",   goal: 150 },
+  { id: "skulls",    name: "Skulls",     emojis: ["💀", "☠️"],        task: "Finish World 2 · Level 3",      need: "levelsDone",  goal: 13 },
+  { id: "party",     name: "Party",      emojis: ["🎉", "🎊", "🥳"],  task: "Finish 8 levels without crashing", need: "cleanLevels", goal: 8 },
+  { id: "crowns",    name: "Crowns",     emojis: ["👑"],              task: "Beat all of World 2",           need: "levelsDone",  goal: 20 },
+  { id: "rockets",   name: "🎟️ Rockets", emojis: ["🚀"],              task: "🎟️ Code: Launch Pack",          need: "code_launch", goal: 1, secret: true },
+  { id: "aliens",    name: "🎟️ Aliens",  emojis: ["👽", "🛸"],        task: "🎟️ Code: Galaxy Pack",          need: "code_galaxy", goal: 1, secret: true },
+  { id: "radioactive", name: "🎟️ Radioactive", emojis: ["☢️", "🧪"], task: "🎟️ Code: Toxic Pack",           need: "code_toxic",  goal: 1, secret: true },
+  { id: "adminfx",   name: "🛡️ Admin Power", emojis: ["🔨", "🛡️", "♦️"], task: "🛡️ Admin only",             need: "admin",       goal: 1, secret: true },
+  { id: "ownerfx",   name: "👑 Owner Cash", emojis: ["💵", "💵", "💸"],  task: "🔑 Owner only",                 need: "owner",       goal: 1, owner: true, secret: true },
+];
+function currentParticle() { return PARTICLES.find(p => p.id === save.particle) || PARTICLES[0]; }
+
+function progressOf(r) {
+  if (r.rarity) return save.unlocked.includes("skin:" + r.id) ? 1 : 0;
+  return r.need ? Math.min(1, save[r.need] / r.goal) : 1; }
+function currentSkin() { return SKINS.find(s => s.id === save.skin) || SKINS[0]; }
+function currentColor() { return COLORS.find(c => c.id === save.color) || COLORS[0]; }
+function isUnlocked(kind, r) { return r.need === null || save.unlocked.includes(kind + ":" + r.id); }
+
+// the colour to paint with (offset makes rainbow trails change along their length)
+function paint(color, offset = 0) {
+  if (color.type === "rainbow") return `hsl(${(Date.now() / 8 + offset * 12) % 360}, 100%, 60%)`;
+  if (color.type === "glitch") return GLITCH_GREEN;
+  if (color.type === "owner") return ownerColor(offset);
+  if (color.type === "admin") return `hsl(${345 + 8 * Math.sin(Date.now() / 140 + offset * 0.5)}, 100%, ${48 + 12 * Math.sin(Date.now() / 220 + offset * 0.3)}%)`;
+  if (color.type === "sunset") return `hsl(${(355 + 25 * Math.sin(Date.now() / 600 + offset * 0.12)) % 360}, 100%, 60%)`;
+  if (color.type === "galaxy") return `hsl(${265 + 30 * Math.sin(Date.now() / 800 + offset * 0.1)}, 90%, ${62 + 10 * Math.sin(Date.now() / 150 + offset)}%)`;
+  if (color.type === "toxic") return `hsl(${95 + 15 * Math.sin(Date.now() / 250 + offset * 0.2)}, 100%, ${50 + 12 * Math.sin(Date.now() / 120)}%)`;
+  if (color.type === "chromatic") return `hsl(${(Date.now() / 25 + offset * 2) % 360}, 90%, 85%)`;
+  return color.value;
+}
+
+// check all tasks; show a message for every new reward
+function checkTasks() {
+  for (const [kind, list, word] of [["skin", SKINS, "skin"], ["color", COLORS, "color"], ["particle", PARTICLES, "particle effect"]]) {
+    for (const r of list) {
+      if (!r.rarity && !isUnlocked(kind, r) && progressOf(r) >= 1) {
+        save.unlocked.push(kind + ":" + r.id);
+        showToast("🎉 New " + word + " unlocked: " + r.name + "!");
+      }
+    }
+  }
+  store();
+}
+
+let toastQueue = [], toastBusy = false;
+function showToast(msg) {
+  toastQueue.push(msg);
+  if (toastBusy) return;
+  const next = () => {
+    const t = document.getElementById("toast");
+    if (!toastQueue.length) { toastBusy = false; t.style.opacity = 0; return; }
+    toastBusy = true;
+    t.textContent = toastQueue.shift(); t.style.opacity = 1;
+    setTimeout(() => { t.style.opacity = 0; setTimeout(next, 400); }, 2200);
+  };
+  next();
+}
+
+// ---------- Game state ----------
+let state = "menu";   // "menu", "play", "dead", "done" (level complete)
+let holding = false;
+let player, cols, obstacles, trail, particles, orbs;
+let camX, deadTimer, shake, time;
+let level;            // the level the player is in now (0 = Level 1)
+let startLevel;       // the level this try started at
+let ends;             // where each level ends (world x)
+let banner;           // big "LEVEL 3" text: { text, timer }
+let crashedThisLevel; // for the "without crashing" task
+let gen;              // tunnel generator state
+
+function resetGame(fromLevel) {
+  startLevel = fromLevel; level = fromLevel;
+  player = { y: H / 2, vy: 0, r: 6 };
+  cols = []; obstacles = []; trail = []; particles = []; orbs = [];
+  camX = 0; shake = 0; time = 0;
+  // work out where each level ends, starting from this level
+  ends = []; let x = 0;
+  for (let i = 0; i < LEVELS.length; i++) {
+    if (i >= fromLevel) x += levelDef(i).length;
+    ends.push(x);
+  }
+  gen = { x: 0, center: H / 2, slope: 0, slopeTimer: 0, nextObstacle: INTRO + 200, lastObstacle: 0, nextOrb: INTRO + 350 };
+  while (gen.x < W + 200) addColumn();
+  banner = { text: tutorialMode ? "TUTORIAL" : "LEVEL " + (level % LEVELS_PER_WORLD + 1), timer: 120 };
+  ghost = 0; oops = 0; freeze = 0; practiceDeaths = 0;
+}
+
+function startTutorial() {
+  tutorialMode = true; practice = false;
+  crashedThisLevel = false;
+  resetGame(0);
+  state = "play";
+  showScreen(null);
+}
+
+function startPlaying(fromLevel, retry) {
+  if (retry && tutorialMode) { startTutorial(); return; }
+  tutorialMode = false;
+  if (!retry) crashedThisLevel = false;
+  resetGame(fromLevel);
+  state = "play";
+  save.games++; checkTasks();
+  showScreen(null);
+}
+
+// you play one level at a time
+function levelAt(x) { return startLevel; }
+function levelStart(i) { return i === startLevel ? 0 : ends[i - 1]; }
+function zone(i) {
+  const list = worldOf(i) === 1 ? ZONES2 : ZONES;
+  return list[i % list.length];
+}
+
+// ---------- Tunnel generation ----------
+function addColumn() {
+  const L = levelAt(gen.x), lv = levelDef(L);
+  const intoLevel = gen.x - levelStart(L);
+  const toEnd = ends[L] - gen.x;
+  let calm = intoLevel < INTRO || toEnd < 300;        // straight, safe part at start and end
+  if (tutorialMode) calm = gen.x < 1250 || toEnd < 300; // tutorial: long straight start
+
+  // the tunnel slowly shrinks to this level's size during the intro
+  const prevGap = L > startLevel ? LEVELS[L - 1].gap : lv.gap + 40;
+  const gap = intoLevel < INTRO ? prevGap + (lv.gap - prevGap) * (intoLevel / INTRO) : lv.gap;
+
+  if (calm) {
+    gen.slope = 0;
+  } else if (--gen.slopeTimer <= 0) {
+    gen.slope = (Math.random() * 2 - 1) * lv.bend;    // pick a new direction
+    gen.slopeTimer = 5 + Math.floor(Math.random() * 14);
+  }
+  gen.center += gen.slope;
+  const lo = 15 + gap / 2, hi = H - 15 - gap / 2;     // keep the walls on screen
+  if (gen.center < lo) { gen.center = lo; gen.slope = Math.abs(gen.slope); }
+  if (gen.center > hi) { gen.center = hi; gen.slope = -Math.abs(gen.slope); }
+  cols.push({ x: gen.x, top: gen.center - gap / 2, bot: gen.center + gap / 2, level: L });
+  gen.x += COL;
+
+  if (gen.x >= gen.nextObstacle) {
+    const allowed = !tutorialMode || (gen.x > 1950 && gen.x < 2550);   // tutorial: obstacles only in their part
+    if (!calm && allowed) { addObstacle(gen.x, gen.center, gap, lv); gen.lastObstacle = gen.x; }
+    gen.nextObstacle = gen.x + lv.every * (0.8 + Math.random() * 0.5);
+  }
+  // diamond orbs, placed away from obstacles
+  if (gen.x >= gen.nextOrb) {
+    if (practice) {
+      gen.nextOrb = gen.x + 200;          // no diamonds in practice mode
+    } else if (tutorialMode) {
+      if (gen.x > 2650 && gen.x < 3150) orbs.push({ x: gen.x, y: gen.center + (Math.random() - 0.5) * 80, taken: false });
+      gen.nextOrb = gen.x + 110;
+    } else {
+      if (!calm && gen.nextObstacle - gen.x > 110 && gen.x - gen.lastObstacle > 110)
+        orbs.push({ x: gen.x, y: gen.center + (Math.random() - 0.5) * (gap - 70), taken: false });
+      gen.nextOrb = gen.x + 220 + Math.random() * 260;
+    }
+  }
+}
+
+function addObstacle(x, center, gap, lv) {
+  const type = lv.types[Math.floor(Math.random() * lv.types.length)];
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const top = center - gap / 2, bot = center + gap / 2;
+
+  if (type === "saw") {
+    const r = 15 + Math.random() * 8;
+    obstacles.push({ type: "saw", x, y: center + side * (gap / 2 - r - 6), r, spin: 0 });
+  } else if (type === "mover") {
+    const r = 15;
+    obstacles.push({ type: "saw", x, y: center, base: center, amp: gap / 2 - r - 4,
+                     phase: Math.random() * 6, r, spin: 0 });
+  } else if (type === "pillar") {
+    const depth = gap * (0.35 + Math.random() * 0.15);
+    obstacles.push({ type: "pillar", x, w: 34, side,
+                     y: side < 0 ? 0 : bot - depth,
+                     h: side < 0 ? top + depth : H });
+  } else if (type === "laser") {
+    // a beam that covers the top part of the tunnel, then switches to the bottom part, and back.
+    // Fly through the part that is off!
+    obstacles.push({ type: "laser", x, w: 6, top, bot, len: gap * 0.55, phase: Math.floor(Math.random() * 140) });
+  } else if (type === "slider") {
+    // a spike pillar that grows and shrinks
+    const maxDepth = gap * 0.62, minDepth = gap * 0.12;
+    const o = { type: "pillar", x, w: 34, side, top, bot, minDepth, maxDepth,
+                phase: Math.random() * 6, y: 0, h: 0, slide: true };
+    const d = (minDepth + maxDepth) / 2;
+    if (side < 0) o.h = top + d; else { o.y = bot - d; o.h = H; }
+    obstacles.push(o);
+  } else if (type === "orbit") {
+    // a saw that flies around a point in the middle of the tunnel
+    const r = 13, rad = Math.min(gap / 2 - r - 8, 55);
+    obstacles.push({ type: "saw", x, y: center, cx: x, cy: center, rad, r, spin: 0,
+                     ang: Math.random() * 6, dir: Math.random() < 0.5 ? 1 : -1 });
+  } else if (type === "double") {
+    const hole = Math.max(80, gap * 0.5);                 // the hole you fly through
+    const holeTop = top + 10 + Math.random() * (gap - hole - 20);
+    obstacles.push({ type: "pillar", x, w: 30, side: -1, y: 0, h: holeTop });
+    obstacles.push({ type: "pillar", x, w: 30, side: 1, y: holeTop + hole, h: H, pair: true });
+  }
+}
+
+// Find the tunnel walls at any world x (smoothly between columns)
+function wallsAt(x) {
+  const i = Math.floor((x - cols[0].x) / COL);
+  const a = cols[Math.max(0, i)], b = cols[Math.min(cols.length - 1, i + 1)];
+  const t = Math.min(1, Math.max(0, (x - a.x) / COL));
+  return { top: a.top + (b.top - a.top) * t, bot: a.bot + (b.bot - a.bot) * t };
+}
+
+// ---------- Menus ----------
+function showScreen(id) {
+  if (isBanned() && id && id !== "account") id = "banned";      // banned players can only switch player
+  for (const s of ["menu", "skins", "levels", "cases", "missions", "codes", "names", "account", "leaderboard", "adminPanel", "banned"]) document.getElementById(s).classList.toggle("hidden", s !== id);
+  if (id === "leaderboard") buildLeaderboard();
+  if (id === "adminPanel") buildAdminPanel();
+  if (id === "banned") updateBanTimer();
+  if (id === "menu") document.getElementById("adminBtn").classList.toggle("hidden", !save.owner);
+  if (id === "account") {
+    buildAccount();
+    document.getElementById("saveCodeBox").value = "";
+    document.getElementById("accMsg").innerHTML = "&nbsp;";
+    const lb = document.getElementById("loadCodeBtn"); lb.dataset.sure = ""; lb.textContent = "📥 Load save code";
+  }
+  if (id === "menu") updateNameButton();
+  if (id === "codes") document.getElementById("codeMsg").innerHTML = "&nbsp;";
+  if (id === "missions") buildMissions();
+  if (id === "menu") updateMissionsButton();
+  // big diamond counter on the home screen and the other menus
+  document.getElementById("gemCount").textContent = save.orbs;
+  document.getElementById("gemBadge").classList.toggle("hidden", !id);
+  if (id === "cases") { previews = []; buildCaseScreen(true); }
+  document.getElementById("menuBtn").classList.toggle("hidden", !(state === "dead" && !id));
+  document.getElementById("homeBtn").classList.toggle("hidden", id === "menu" || id === "banned");   // Home button everywhere except home
+  document.getElementById("doneBar").classList.toggle("hidden", !(state === "done" && !id));
+  document.getElementById("nextBtn").classList.toggle("hidden", !practice && !tutorialMode && level === LEVELS.length - 1);
+  document.getElementById("nextBtn").textContent = practice ? "Play for real ▶" : tutorialMode ? "Play Level 1 ▶"
+    : (level + 1) % LEVELS_PER_WORLD === 0 ? "Go to World " + (worldOf(level) + 2) + " ▶" : "Next level ▶";
+  if (id === "levels") { shownWorld = worldOf(Math.min(LEVELS.length - 1, save.levelsDone)); buildLevelGrid(); }
+  if (id === "menu") {
+    const got = SKINS.filter(r => !r.secret && isUnlocked("skin", r)).length + COLORS.filter(r => !r.secret && isUnlocked("color", r)).length
+              + PARTICLES.filter(r => !r.secret && isUnlocked("particle", r)).length;
+    document.getElementById("menuInfo").textContent =
+      `Best: ${levelName(Math.min(LEVELS.length - 1, save.levelsDone))}  ·  Unlocked: ${got}/${SKINS.filter(r => !r.secret).length + COLORS.filter(r => !r.secret).length + PARTICLES.filter(r => !r.secret).length}  ·  💎 ${save.orbs}`;
+  }
+  if (id === "skins") { previews = []; buildSkinGrid(); }
+}
+
+function goToMenu() { state = "menu"; holding = false; showScreen("menu"); }
+document.getElementById("homeBtn").onclick = () => { if (!spinning) goToMenu(); };
+document.getElementById("homeBtn").addEventListener("mousedown", e => e.stopPropagation());
+function goToLevels() { state = "menu"; holding = false; showScreen("levels"); }
+
+const DIFFICULTY = ["Easy", "Easy", "Normal", "Normal", "Hard", "Hard", "Harder", "Insane", "Insane", "Extreme",
+                    "Hard", "Hard", "Harder", "Harder", "Insane", "Insane", "Extreme", "Extreme", "Demon", "Demon"];
+let shownWorld = 0;   // which world the level screen shows
+
+function buildLevelGrid() {
+  // world tabs (World 2 is locked until World 1 is finished)
+  const tabs = document.getElementById("worldTabs");
+  tabs.innerHTML = "";
+  WORLDS.forEach((w, wi) => {
+    const open = save.levelsDone >= wi * LEVELS_PER_WORLD;
+    const b = document.createElement("button");
+    b.textContent = (open ? "" : "🔒 ") + w.name;
+    b.className = wi === shownWorld ? "" : "alt";
+    b.style.fontSize = "16px"; b.style.padding = "8px 16px";
+    b.disabled = !open;
+    b.onclick = () => { shownWorld = wi; buildLevelGrid(); };
+    tabs.appendChild(b);
+  });
+  const pb = document.getElementById("practiceBtn");
+  pb.textContent = practice ? "🧪 Practice mode: ON (respawn where you crash)" : "🧪 Practice mode: OFF";
+  pb.className = practice ? "" : "alt";
+  pb.style.background = practice ? "#7dff3d" : "";
+  pb.onclick = () => { practice = !practice; buildLevelGrid(); };
+  const grid = document.getElementById("levelGrid");
+  grid.innerHTML = "";
+  if (shownWorld === 0) {
+  const tut = document.createElement("div");
+  tut.className = "lvl";
+  tut.style.borderColor = "#ffffff";
+  tut.innerHTML = `<div class="num">📘 TUTORIAL</div><div class="diff">Learn to play${save.tutorialDone ? " · ✔" : ""}</div>
+    <div class="pct"><div style="width:${save.tutorialDone ? 100 : 0}%;background:#fff"></div><span style="color:#888">${save.tutorialDone ? "Done" : "New!"}</span></div>
+    <button style="background:#fff">▶ Start</button>`;
+  tut.querySelector("button").onclick = startTutorial;
+  grid.appendChild(tut);
+  }
+  LEVELS.forEach((lv, i) => {
+    if (worldOf(i) !== shownWorld) return;
+    const open = i <= save.levelsDone;              // finish a level to unlock the next one
+    const best = save.best[i] || 0;
+    const z = zone(i);
+    const card = document.createElement("div");
+    card.className = "lvl" + (open ? "" : " locked");
+    card.style.borderColor = open ? z.wall : "";
+    card.innerHTML = `<div class="num" style="color:${z.wall}">LEVEL ${i % LEVELS_PER_WORLD + 1}</div>
+      <div class="diff">${DIFFICULTY[i] || "Extreme"}${best === 100 ? " · ✔" : ""}</div>
+      <div class="pct"><div style="width:${best}%;background:${z.wall}"></div><span>${best}%</span></div>
+      <button ${open ? "" : "disabled"} style="background:${open ? z.wall : "#444"}">${open ? "▶ Start" : "🔒"}</button>`;
+    if (open) card.querySelector("button").onclick = () => startPlaying(i, false);
+    grid.appendChild(card);
+  });
+}
+
+let tab = "skin";   // which tab is open: "skin" or "color"
+
+function buildSkinGrid() {
+  document.getElementById("tabSkins").className = tab === "skin" ? "" : "alt";
+  document.getElementById("tabColors").className = tab === "color" ? "" : "alt";
+  document.getElementById("tabParticles").className = tab === "particle" ? "" : "alt";
+  const grid = document.getElementById("skinGrid");
+  grid.innerHTML = "";
+  // skins and colours you own come first (the order inside each group stays the same)
+  const all = tab === "skin" ? SKINS : tab === "color" ? COLORS : PARTICLES;
+  const list = [...all.filter(r => isUnlocked(tab, r)), ...all.filter(r => !isUnlocked(tab, r) && !r.secret)];
+  for (const r of list) {
+    const open = isUnlocked(tab, r);
+    const chosen = { skin: save.skin, color: save.color, particle: save.particle }[tab] === r.id;
+    const card = document.createElement("div");
+    card.className = "card" + (open ? "" : " locked") + (chosen ? " on" : "");
+    const pct = Math.floor(progressOf(r) * 100);
+    card.innerHTML = `<canvas width="140" height="60"></canvas><b>${open ? "" : "🔒 "}${r.name}</b>
+      <div class="task">${r.task}${r.need ? ` (${Math.floor(Math.min(save[r.need], r.goal)).toLocaleString()}/${r.goal.toLocaleString()})` : ""}</div>
+      <div class="bar"><div style="width:${pct}%"></div></div>`;
+    // skins are shown in your colour, colours are shown on your skin
+    const skin = tab === "skin" ? r : currentSkin();
+    const color = tab === "color" ? r : currentColor();
+    const particle = tab === "particle" ? r : null;
+    previews.push({ c: card.querySelector("canvas").getContext("2d"), skin, color, particle });
+    if (open) card.onclick = () => {
+      if (tab === "skin") save.skin = r.id; else if (tab === "color") save.color = r.id; else save.particle = r.id;
+      store(); previews = []; buildSkinGrid();
+    };
+    grid.appendChild(card);
+  }
+}
+
+// previews are redrawn every frame so rainbow / spinning skins move
+let previews = [];
+function drawPreviews() {
+  if (document.getElementById("skins").classList.contains("hidden") &&
+      document.getElementById("cases").classList.contains("hidden")) return;
+  for (const { c, skin, color, shipOnly, particle } of previews) {
+    if (shipOnly) {           // just the ship, in the middle (used by the Skin Case)
+      c.clearRect(0, 0, 100, 64);
+      c.save(); c.translate(50, 32); c.scale(1.3, 1.3);
+      drawShip(c, 0, 0, skin, color, 0);
+      c.restore();
+      continue;
+    }
+    c.clearRect(0, 0, 140, 60);
+    const pts = [];
+    for (let x = 0; x <= 100; x += 25) pts.push({ x, y: (x / 25) % 2 ? 15 : 45 });
+    drawTrail(c, pts, color, 0);
+    if (particle && particle.emojis.length) {           // a few emojis along the trail
+      c.font = "15px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+      [[20, 22], [50, 40], [75, 18], [92, 44]].forEach(([x, y], k) => {
+        c.globalAlpha = 0.5 + k * 0.15;
+        c.fillText(particle.emojis[k % particle.emojis.length], x, y + Math.sin(Date.now() / 300 + k) * 3);
+      });
+      c.globalAlpha = 1; c.textBaseline = "alphabetic";
+    }
+    c.save(); c.translate(110, 32); c.scale(1.2, 1.2);
+    drawShip(c, 0, 0, skin, color, -Math.PI / 4);
+    c.restore();
+  }
+}
+
+document.getElementById("tabSkins").onclick = () => { tab = "skin"; previews = []; buildSkinGrid(); };
+document.getElementById("tabColors").onclick = () => { tab = "color"; previews = []; buildSkinGrid(); };
+document.getElementById("tabParticles").onclick = () => { tab = "particle"; previews = []; buildSkinGrid(); };
+document.getElementById("playBtn").onclick = () => showScreen("levels");
+document.getElementById("casesBtn").onclick = () => showScreen("cases");
+document.getElementById("missionsBtn").onclick = () => showScreen("missions");
+document.getElementById("codeBtn").onclick = () => showScreen("codes");
+document.getElementById("accountBtn").onclick = () => showScreen("account");
+document.getElementById("leaderBtn").onclick = () => showScreen("leaderboard");
+document.getElementById("adminBtn").onclick = () => { if (save.owner) showScreen("adminPanel"); };
+document.getElementById("adminBackBtn").onclick = () => showScreen("menu");
+document.getElementById("setLevelBtn").onclick = setMyLevel;
+document.getElementById("allItemsBtn").onclick = unlockEverything;
+document.getElementById("setGemsBtn").onclick = setMyGems;
+document.getElementById("giveItemBtn").onclick = giveItem;
+document.getElementById("giveTo").onchange = () => { fillGiveItems(); adminMsg(""); };
+document.getElementById("bannedAccountBtn").onclick = () => showScreen("account");
+document.getElementById("lbBackBtn").onclick = () => showScreen("menu");
+document.getElementById("accountBackBtn").onclick = () => showScreen("menu");
+document.getElementById("newProfileBtn").onclick = addProfile;
+document.getElementById("loadCodeBtn").onclick = loadSaveCode;
+document.getElementById("getCodeBtn").onclick = () => {
+  const box = document.getElementById("saveCodeBox");
+  box.value = makeSaveCode(); box.select();
+  try { navigator.clipboard.writeText(box.value); document.getElementById("accMsg").textContent = "Copied! Paste it on the other device under 📥 Load save code."; }
+  catch (e) { document.getElementById("accMsg").textContent = "Copy this code and paste it on the other device."; }
+};
+document.getElementById("nameBtn").onclick = openNameScreen;
+document.getElementById("namesBackBtn").onclick = () => showScreen("menu");
+document.getElementById("saveNameBtn").onclick = saveName;
+document.getElementById("nameInput").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") saveName(); });
+document.getElementById("codesBackBtn").onclick = () => showScreen("menu");
+document.getElementById("redeemBtn").onclick = redeemCode;
+document.getElementById("codeInput").addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") redeemCode(); });
+document.getElementById("missionsBackBtn").onclick = () => showScreen("menu");
+document.getElementById("casesBackBtn").onclick = () => { if (!spinning) showScreen("menu"); };
+document.getElementById("openCaseBtn").onclick = openCase;
+
+// one skin card for the case (used in the spinning reel and the "what's inside" list)
+function caseItem(s, showChance) {
+  const el = document.createElement("div");
+  el.className = "item";
+  el.style.borderBottomColor = RARITIES[s.rarity].color;
+  const owned = save.unlocked.includes("skin:" + s.id);
+  el.innerHTML = `<canvas width="100" height="64"></canvas><b>${s.name}${showChance && owned ? " ✔" : ""}</b>` +
+    (showChance ? `<span style="color:${RARITIES[s.rarity].color}">${RARITIES[s.rarity].name} · ${skinChance(s).toFixed(1)}%</span>` : "");
+  previews.push({ c: el.querySelector("canvas").getContext("2d"), skin: s, color: currentColor(), shipOnly: true });
+  return el;
+}
+
+let spinning = false;
+let selectedCase = "nature";
+function buildCaseScreen(fresh) {
+  // case tabs at the top
+  const tabs = document.getElementById("caseTabs");
+  tabs.innerHTML = "";
+  for (const cs of CASES) {
+    const b = document.createElement("button");
+    const owned = skinsInCase(cs.id).filter(s => save.unlocked.includes("skin:" + s.id)).length;
+    b.textContent = `${cs.emoji} ${cs.name.split(" · ")[1]} ${owned}/${skinsInCase(cs.id).length}`;
+    b.style.cssText = cs.id === selectedCase
+      ? `background:${cs.color};box-shadow:0 0 14px ${cs.color};font-size:15px;padding:8px 14px`
+      : `background:transparent;color:${cs.color};border:2px solid ${cs.color};box-shadow:none;font-size:15px;padding:8px 14px`;
+    b.disabled = spinning && cs.id !== selectedCase;
+    b.onclick = () => { if (spinning) return; selectedCase = cs.id; previews = []; buildCaseScreen(true); };
+    tabs.appendChild(b);
+  }
+  const cs = CASES.find(c => c.id === selectedCase);
+  document.getElementById("reelBox").style.borderColor = cs.color;
+  document.getElementById("orbCount").textContent = save.orbs;
+  document.getElementById("gemCount").textContent = save.orbs;
+  const btn = document.getElementById("openCaseBtn");
+  btn.textContent = `Open ${cs.emoji} ${cs.name.split(" · ")[1]} Case · 💎 ${CASE_PRICE}`;
+  btn.style.background = cs.color; btn.style.boxShadow = `0 0 14px ${cs.color}`;
+  btn.disabled = spinning || save.orbs < CASE_PRICE;
+  if (!fresh) return;
+  document.getElementById("caseResult").innerHTML = save.orbs < CASE_PRICE
+    ? `You need ${CASE_PRICE - save.orbs} more 💎 to open a case.` : "&nbsp;";
+  const list = document.getElementById("caseContents");
+  list.innerHTML = "";
+  for (const s of skinsInCase(selectedCase)) list.appendChild(caseItem(s, true));
+  const reel = document.getElementById("reel");
+  reel.innerHTML = ""; reel.style.transition = "none"; reel.style.transform = "translateX(0)";
+  for (let i = 0; i < 8; i++) reel.appendChild(caseItem(rollSkin(selectedCase), false));
+}
+
+function openCase() {
+  if (spinning || save.orbs < CASE_PRICE) return;
+  save.orbs -= CASE_PRICE; save.casesOpened++; checkTasks();
+  spinning = true;
+  const prize = rollSkin(selectedCase);
+  const WIN_INDEX = 38;
+  // rebuild the reel with lots of random skins and the prize at WIN_INDEX
+  previews = previews.filter(p => !p.inReel);
+  const reel = document.getElementById("reel");
+  reel.innerHTML = ""; reel.style.transition = "none"; reel.style.transform = "translateX(0)";
+  for (let i = 0; i < WIN_INDEX + 5; i++) {
+    reel.appendChild(caseItem(i === WIN_INDEX ? prize : rollSkin(selectedCase), false));
+    previews[previews.length - 1].inReel = true;
+  }
+  document.getElementById("caseResult").innerHTML = "Spinning...";
+  buildCaseScreen(false);
+  void reel.offsetWidth;    // makes the browser notice the reset before the animation
+  const boxWidth = document.getElementById("reelBox").clientWidth;
+  const target = 10 + WIN_INDEX * 110 + 50 - boxWidth / 2 + (Math.random() - 0.5) * 70;
+  reel.style.transition = "transform 4.5s cubic-bezier(0.1, 0.75, 0.15, 1)";
+  reel.style.transform = `translateX(${-target}px)`;
+  setTimeout(() => {
+    const col = RARITIES[prize.rarity].color;
+    if (save.unlocked.includes("skin:" + prize.id)) {
+      save.orbs += DUPLICATE_REFUND;
+      document.getElementById("caseResult").innerHTML =
+        `<b style="color:${col}">${prize.name}</b> again! You already have it, so you get 💎 ${DUPLICATE_REFUND} back.`;
+    } else {
+      save.unlocked.push("skin:" + prize.id);
+      document.getElementById("caseResult").innerHTML =
+        `You got <b style="color:${col}">${prize.name}</b> (${RARITIES[prize.rarity].name})! Equip it in Skins & Colors.`;
+      showToast("🎉 New skin: " + prize.name + "!");
+    }
+    store();
+    spinning = false;
+    buildCaseScreen(false);
+    // refresh the ✔ marks in the list
+    previews = previews.filter(p => p.inReel);
+    const list = document.getElementById("caseContents");
+    list.innerHTML = "";
+    for (const s of skinsInCase(selectedCase)) list.appendChild(caseItem(s, true));
+  }, 4700);
+}
+document.getElementById("levelsBackBtn").onclick = () => showScreen("menu");
+document.getElementById("levelsBtn2").onclick = goToLevels;
+document.getElementById("nextBtn").onclick = () => {
+  if (practice) { practice = false; startPlaying(level, false); return; }
+  startPlaying(tutorialMode ? 0 : level + 1, false);
+};
+document.getElementById("tutorialBtn").onclick = startTutorial;
+document.getElementById("skinsBtn").onclick = () => { previews = []; showScreen("skins"); };
+document.getElementById("backBtn").onclick = () => showScreen("menu");
+document.getElementById("menuBtn").onclick = goToLevels;
+
+// ---------- Input: one button! ----------
+function press() {
+  if (state === "menu") return;                                      // use the menu buttons
+  if (state === "dead" && deadTimer <= 0) startPlaying(level, true);  // retry same level
+  else if (state === "done" && deadTimer <= 0) {
+    if (practice) { practice = false; startPlaying(level, false); }
+    else if (tutorialMode) startPlaying(0, false);
+    else if (level < LEVELS.length - 1) startPlaying(level + 1, false); else goToLevels();
+    return;
+  }
+  holding = true;
+}
+function release() { holding = false; }
+
+document.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;   // typing in a text box
+  if (["Space", "ArrowUp", "KeyW"].includes(e.code)) {
+    e.preventDefault();
+    if (e.repeat) return;
+    if (state === "menu") {
+      // Space on the main menu opens the levels; on the levels screen it plays the newest level
+      if (!document.getElementById("menu").classList.contains("hidden")) showScreen("levels");
+      else if (!document.getElementById("levels").classList.contains("hidden"))
+        startPlaying(Math.min(save.levelsDone, LEVELS.length - 1), false);
+      return;
+    }
+    press();
+  }
+  if (e.code === "Escape") goToLevels();
+});
+document.addEventListener("keyup", e => {
+  if (["Space", "ArrowUp", "KeyW"].includes(e.code)) release();
+});
+canvas.addEventListener("mousedown", press);
+window.addEventListener("mouseup", release);
+canvas.addEventListener("touchstart", e => { e.preventDefault(); press(); }, { passive: false });
+window.addEventListener("touchend", release);
+
+// ---------- Update ----------
+function update() {
+  if (state === "menu") homeTime += HOME_SPEED;   // home screen animation (same speed on every screen)
+  for (const p of particles) { p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life--; }
+  particles = particles.filter(p => p.life > 0);
+  shake *= 0.9;
+  if (banner && banner.timer > 0) banner.timer--;
+
+  if (state === "dead" || state === "done") {
+    deadTimer--;
+    return;
+  }
+  if (state !== "play") return;
+
+  if (freeze > 0) { freeze--; return; }   // practice: wait a moment after a crash
+  time++;
+  camX += SPEED;
+  if (!practice) save.distance += SPEED / 10;     // 10 pixels = 1 metre (practice doesn't count)
+
+  // the wave: always moves at 45 degrees, up when holding, down when not
+  // owner colour: a burst of gold and diamond shards every time you switch up/down
+  if (holding !== lastHolding && currentColor().type === "owner") {
+    for (let k = 0; k < 8; k++) {
+      const a = Math.random() * Math.PI * 2, sp = 0.8 + Math.random() * 1.8;
+      // shards drift backwards so they never cover the way ahead
+      particles.push({ x: camX + PLAYER_X - 4, y: player.y, vx: -Math.abs(Math.cos(a)) * sp - 0.5, vy: Math.sin(a) * sp,
+                       life: 14 + Math.random() * 10, spin: Math.random() * 6,
+                       color: Math.random() < 0.5 ? "#ffb000" : (Math.random() < 0.7 ? "#50d7ff" : "#ffffff"), shard: true });
+    }
+  }
+  lastHolding = holding;
+  player.vy = holding ? -SPEED : SPEED;
+  player.y += player.vy;
+
+  const worldX = camX + PLAYER_X;
+  trail.push({ x: worldX, y: player.y });
+  if (trail.length > 70) trail.shift();
+  spawnTrailFx();
+
+  // finished the level?
+  if (worldX >= ends[level] && practice) {
+    state = "done"; deadTimer = 30;
+    burst(worldX, player.y, zone(level).wall, 50);
+    showScreen(null);
+    return;
+  }
+  if (worldX >= ends[level] && tutorialMode) {
+    save.tutorialDone = true; checkTasks();
+    state = "done"; deadTimer = 30;
+    burst(worldX, player.y, zone(level).wall, 50);
+    showScreen(null);
+    return;
+  }
+  if (worldX >= ends[level]) {
+    save.levelsDone = Math.max(save.levelsDone, level + 1);
+    save.best[level] = 100;
+    if (!crashedThisLevel) save.cleanLevels++;
+    crashedThisLevel = false;
+    checkTasks();
+    state = "done"; deadTimer = 30;
+    burst(worldX, player.y, zone(level).wall, 50);
+    showScreen(null);
+    return;
+  }
+
+  // build more tunnel ahead, forget tunnel behind
+  while (gen.x < camX + W + 200) addColumn();
+  while (cols.length && cols[0].x < camX - 300) cols.shift();
+  obstacles = obstacles.filter(o => o.x > camX - 100);
+  orbs = orbs.filter(o => o.x > camX - 50);
+
+  // collect diamond orbs
+  for (const o of orbs) {
+    if (!o.taken && Math.hypot(worldX - o.x, player.y - o.y) < 18) {
+      o.taken = true; save.orbs++; save.orbsTotal++; store();
+      burst(o.x, o.y, "#7ff6ff", 12);
+    }
+  }
+
+  // ---- collisions ----
+  if (oops > 0) oops--;
+  if (ghost > 0) { ghost--; return; }     // tutorial: safe for a moment after a hit
+  const r = player.r;
+  const walls = wallsAt(worldX);
+  if (player.y - r < walls.top || player.y + r > walls.bot) return crash();
+
+  for (const o of obstacles) {
+    if (o.type === "saw") {
+      o.spin += 0.15;
+      if (o.amp) o.y = o.base + Math.sin(time * 0.04 + o.phase) * o.amp;   // movers go up and down
+      if (o.rad) {                                                          // orbit saws fly in a circle
+        o.ang += 0.035 * o.dir;
+        o.x = o.cx + Math.cos(o.ang) * o.rad; o.y = o.cy + Math.sin(o.ang) * o.rad;
+      }
+      if (Math.hypot(worldX - o.x, player.y - o.y) < o.r + r - 2) return crash();
+    } else if (o.type === "laser") {
+      const t = (time + o.phase) % 140;
+      o.upper = t < 70;                 // 70 frames on the top part, 70 frames on the bottom part
+      o.warn = t % 70 >= 52;            // flickers just before it switches
+      const y1 = o.upper ? o.top - 30 : o.bot - o.len, y2 = o.upper ? o.top + o.len : o.bot + 30;
+      if (Math.abs(worldX - o.x) < o.w / 2 + r - 2 && player.y + r > y1 && player.y - r < y2) return crash();
+    } else {
+      if (o.slide) {                    // sliders grow and shrink
+        const depth = o.minDepth + (o.maxDepth - o.minDepth) * (0.5 + 0.5 * Math.sin(time * 0.035 + o.phase));
+        if (o.side < 0) { o.y = 0; o.h = o.top + depth; } else { o.y = o.bot - depth; o.h = H; }
+      }
+      const cx = Math.max(o.x, Math.min(worldX, o.x + o.w));
+      const cy = Math.max(o.y, Math.min(player.y, o.y + o.h));
+      if (Math.hypot(worldX - cx, player.y - cy) < r - 1) return crash();
+    }
+    // count obstacles you got past (for the "Dodge" task)
+    const right = o.type === "saw" ? (o.rad ? o.cx + o.rad + o.r : o.x + o.r) : o.x + o.w;
+    if (!o.passed && worldX > right) { o.passed = true; if (!o.pair && !practice) save.dodged++; }
+  }
+  if (time % 60 === 0) checkTasks();
+}
+
+function burst(x, y, color, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 6;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 30 + Math.random() * 30, color });
+  }
+}
+
+function crash() {
+  if (practice) {
+    // practice: respawn right where you crashed, after a short pause
+    practiceDeaths++;
+    shake = 10; freeze = 40; ghost = 75;
+    burst(camX + PLAYER_X, player.y, paint(currentColor()), 25);
+    const w = wallsAt(camX + PLAYER_X);
+    player.y = (w.top + w.bot) / 2;
+    holding = false;
+    return;
+  }
+  if (tutorialMode) {
+    // in the tutorial you don't lose: you go back to the middle and try again
+    shake = 8; oops = 70; ghost = 80;
+    burst(camX + PLAYER_X, player.y, paint(currentColor()), 20);
+    const w = wallsAt(camX + PLAYER_X);
+    player.y = (w.top + w.bot) / 2;
+    return;
+  }
+  state = "dead";
+  deadTimer = 35;
+  shake = 14;
+  crashedThisLevel = true;
+  save.crashes++;
+  save.best[level] = Math.max(save.best[level] || 0, Math.floor(levelProgress() * 100));
+  checkTasks();
+  burst(camX + PLAYER_X, player.y, paint(currentColor()), 40);
+  showScreen(null);
+}
+
+// ---------- Drawing ----------
+function drawGrid(z) {
+  ctx.fillStyle = z.bg; ctx.fillRect(-20, -20, W + 40, H + 40);
+  if (worldOf(level) === 1 && !tutorialMode) {      // World 2: lava glow from below and rising embers
+    const glow = ctx.createLinearGradient(0, H * 0.4, 0, H);
+    glow.addColorStop(0, "rgba(255,70,0,0)"); glow.addColorStop(1, `rgba(255,70,0,${0.22 + 0.06 * Math.sin(camX / 90)})`);
+    ctx.fillStyle = glow; ctx.fillRect(-20, H * 0.4, W + 40, H * 0.6 + 20);
+    drawEmbers(camX / SPEED, 35, 0.55);
+  }
+  ctx.strokeStyle = z.wall; ctx.globalAlpha = 0.08; ctx.lineWidth = 1;
+  const off = (camX * 0.5) % 40;
+  ctx.beginPath();
+  for (let x = -off; x < W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+  for (let y = 0; y < H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+
+function drawTunnel() {
+  ctx.lineWidth = 3; ctx.shadowBlur = 15;
+  // draw the walls in pieces, so each level has its own colour
+  let i = 0;
+  while (i < cols.length) {
+    let j = i;
+    while (j + 1 < cols.length && cols[j + 1].level === cols[i].level) j++;
+    const piece = cols.slice(i, Math.min(cols.length, j + 2));
+    const z = zone(cols[i].level);
+    ctx.strokeStyle = z.wall; ctx.shadowColor = z.wall; ctx.fillStyle = z.wall;
+    for (const key of ["top", "bot"]) {
+      const edge = key === "top" ? -20 : H + 20;
+      ctx.beginPath();
+      ctx.moveTo(piece[0].x - camX, edge);
+      for (const c of piece) ctx.lineTo(c.x - camX, c[key]);
+      ctx.lineTo(piece[piece.length - 1].x - camX, edge);
+      ctx.globalAlpha = 0.18; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.beginPath();
+      for (const c of piece) ctx.lineTo(c.x - camX, c[key]);
+      ctx.stroke();
+    }
+    i = j + 1;
+  }
+  // finish line
+  {
+    const x = ends[level] - camX;
+    ctx.strokeStyle = "#fff"; ctx.shadowColor = "#fff"; ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.shadowBlur = 0;
+}
+
+function drawObstacles() {
+  ctx.shadowBlur = 12;
+  for (const o of obstacles) {
+    const z = zone(levelAt(o.x));
+    ctx.fillStyle = z.hazard; ctx.shadowColor = z.hazard;
+    const x = o.x - camX;
+    if (o.type === "laser") {
+      // emitters on the roof and floor
+      ctx.fillRect(x - 8, o.top - 4, 16, 8); ctx.fillRect(x - 8, o.bot - 4, 16, 8);
+      const onY1 = o.upper ? o.top : o.bot - o.len, onY2 = o.upper ? o.top + o.len : o.bot;
+      const offY1 = o.upper ? o.top + o.len : o.top, offY2 = o.upper ? o.bot : o.bot - o.len;
+      // the part that is on: a bright beam (blinks right before it switches)
+      if (!o.warn || Math.floor(time / 3) % 2) {
+        ctx.shadowBlur = 25; ctx.fillRect(x - o.w / 2, onY1, o.w, onY2 - onY1);
+        ctx.fillStyle = "#fff"; ctx.fillRect(x - 1, onY1, 2, onY2 - onY1);
+        ctx.shadowBlur = 12;
+      }
+      // the part that is off: a faint dashed line
+      ctx.globalAlpha = o.warn ? 0.7 : 0.25;
+      ctx.setLineDash([6, 6]); ctx.strokeStyle = z.hazard; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x, offY1); ctx.lineTo(x, offY2); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      continue;
+    }
+    if (o.rad) {        // faint circle showing where the orbit saw flies
+      ctx.globalAlpha = 0.25; ctx.strokeStyle = z.hazard; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(o.cx - camX, o.cy, o.rad, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    if (o.type === "saw") {
+      ctx.save(); ctx.translate(x, o.y); ctx.rotate(o.spin);
+      ctx.beginPath();
+      for (let i = 0; i < 16; i++) {
+        const rr = i % 2 ? o.r * 0.7 : o.r + 4;
+        const a = (i / 16) * Math.PI * 2;
+        ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = z.bg; ctx.beginPath(); ctx.arc(0, 0, o.r * 0.3, 0, 7); ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.globalAlpha = 0.85; ctx.fillRect(x, o.y, o.w, o.h); ctx.globalAlpha = 1;
+      // spikes on the tip of the pillar
+      const tipY = o.side < 0 ? o.y + o.h : o.y, dir = o.side < 0 ? 1 : -1;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        ctx.moveTo(x + i * o.w / 3, tipY);
+        ctx.lineTo(x + (i + 0.5) * o.w / 3, tipY + dir * 10);
+        ctx.lineTo(x + (i + 1) * o.w / 3, tipY);
+      }
+      ctx.fill();
+    }
+  }
+  ctx.shadowBlur = 0;
+}
+
+// these skins stay upright, the others point where they fly
+const UPRIGHT = ["saucer", "crown", "heart", "ghost", "bat", "skull", "gem",
+                 "cat", "robot", "ninja", "alien", "astro", "knight",
+                 "sun", "butterfly", "pumpkin", "witchhat", "blackhole", "shield", "bomb", "flame", "eye"];
+
+// the outline of each skin, pointing to the right
+function shipPath(c, id) {
+  const t = Date.now() / 120;
+  c.beginPath();
+  if (id === "arrow") {
+    c.moveTo(12, 0); c.lineTo(-8, -8); c.lineTo(-4, 0); c.lineTo(-8, 8);
+  } else if (id === "dart") {
+    c.moveTo(14, 0); c.lineTo(-8, -5); c.lineTo(-8, 5);
+  } else if (id === "knife") {
+    c.moveTo(17, 0); c.lineTo(2, -5); c.lineTo(-1, -5); c.lineTo(-1, 2); c.lineTo(2, 2);   // blade
+    c.rect(-3, -7, 3, 14);                                                                 // guard
+    c.rect(-13, -2.5, 10, 5);                                                              // handle
+  } else if (id === "sword") {
+    c.moveTo(20, 0); c.lineTo(15, -3); c.lineTo(-2, -3); c.lineTo(-2, 3); c.lineTo(15, 3);
+    c.rect(-4, -9, 3, 18); c.rect(-12, -2, 8, 4); c.arc(-13, 0, 2.5, 0, 7);
+  } else if (id === "rocket") {
+    c.ellipse(0, 0, 13, 5.5, 0, 0, 7);
+    c.moveTo(-6, -4); c.lineTo(-13, -10); c.lineTo(-10, -3);
+    c.moveTo(-6, 4); c.lineTo(-13, 10); c.lineTo(-10, 3);
+  } else if (id === "saucer") {
+    c.ellipse(0, 2, 13, 5, 0, 0, 7);
+    c.moveTo(7, 0); c.arc(0, 0, 7, 0, Math.PI, true);
+  } else if (id === "shuriken" || id === "star") {
+    const points = id === "star" ? 5 : 4, inner = id === "star" ? 4.5 : 3;
+    for (let i = 0; i < points * 2; i++) {
+      const a = (i / (points * 2)) * Math.PI * 2 + (id === "shuriken" ? t : t / 4);
+      const r = i % 2 ? inner : 11;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+  } else if (id === "crown") {
+    c.moveTo(-10, 7); c.lineTo(-10, -6); c.lineTo(-5, 0); c.lineTo(0, -9); c.lineTo(5, 0);
+    c.lineTo(10, -6); c.lineTo(10, 7);
+  } else if (id === "heart") {
+    c.moveTo(0, 10); c.bezierCurveTo(-14, -1, -7, -13, 0, -5); c.bezierCurveTo(7, -13, 14, -1, 0, 10);
+  } else if (id === "fish") {
+    c.ellipse(2, 0, 10, 6, 0, 0, Math.PI * 2);
+    c.moveTo(-6, 0); c.lineTo(-14, -7); c.lineTo(-14, 7); c.closePath();
+    c.moveTo(7, -1.5); c.arc(6, -1.5, 1.5, 0, Math.PI * 2);          // eye (a hole)
+    c.closePath(); return "evenodd";
+  } else if (id === "leaf") {
+    c.moveTo(13, 0); c.quadraticCurveTo(1, -11, -9, 0); c.quadraticCurveTo(1, 11, 13, 0);
+    c.rect(-14, -0.8, 6, 1.6);
+  } else if (id === "bolt") {
+    c.moveTo(-12, -3); c.lineTo(2, -3); c.lineTo(-1, -10); c.lineTo(15, 3); c.lineTo(1, 3); c.lineTo(4, 10);
+  } else if (id === "ghost") {
+    c.moveTo(-9, 10); c.lineTo(-9, -1); c.arc(0, -1, 9, Math.PI, 0); c.lineTo(9, 10);
+    c.lineTo(6, 7); c.lineTo(3, 10); c.lineTo(0, 7); c.lineTo(-3, 10); c.lineTo(-6, 7); c.closePath();
+    c.moveTo(-1.5, -2); c.arc(-3.5, -2, 2, 0, Math.PI * 2);           // eyes (holes)
+    c.moveTo(5.5, -2); c.arc(3.5, -2, 2, 0, Math.PI * 2);
+    c.closePath(); return "evenodd";
+  } else if (id === "bat") {
+    const wing = [[0, -4], [4, -7], [8, -5], [15, -8], [12, -2], [14, 4], [9, 1], [6, 5], [0, 3]];
+    for (const [x, y] of wing) c.lineTo(x, y);
+    for (let i = wing.length - 2; i >= 1; i--) c.lineTo(-wing[i][0], wing[i][1]);
+  } else if (id === "moon") {
+    c.arc(0, 0, 10, -Math.PI * 0.6, Math.PI * 0.6);
+    c.arc(-6, 0, 9.94, 1.274, -1.274, true);
+  } else if (id === "jet") {
+    const half = [[17, 0], [5, -3], [-1, -12], [-5, -12], [-3, -3], [-11, -3], [-14, -8], [-16, -8], [-14, 0]];
+    for (const [x, y] of half) c.lineTo(x, y);
+    for (let i = half.length - 2; i >= 1; i--) c.lineTo(half[i][0], -half[i][1]);
+  } else if (id === "trident") {
+    c.rect(-15, -1.2, 22, 2.4);                                        // handle
+    c.rect(5, -8, 2.4, 16);                                            // cross bar
+    for (const y of [-8, 0, 8]) {                                      // three prongs with tips
+      c.rect(5, y - 1.2, 10, 2.4);
+      c.moveTo(19, y); c.lineTo(14, y - 3); c.lineTo(14, y + 3); c.closePath();
+    }
+  } else if (id === "skull") {
+    c.arc(0, -2, 10, 0, Math.PI * 2);
+    c.rect(-6, 5, 12, 6);
+    c.moveTo(-1, -2); c.arc(-4, -2, 3, 0, Math.PI * 2);               // eyes (holes)
+    c.moveTo(7, -2); c.arc(4, -2, 3, 0, Math.PI * 2);
+    c.moveTo(0, 2); c.lineTo(-1.5, 5); c.lineTo(1.5, 5); c.closePath(); // nose
+    return "evenodd";
+  } else if (id === "cat") {
+    c.moveTo(-8.5, -2); c.lineTo(-8, -11); c.lineTo(-3, -7); c.lineTo(3, -7); c.lineTo(8, -11); c.lineTo(8.5, -2);
+    c.arc(0, -2, 8.5, 0, Math.PI); c.closePath();
+    c.moveTo(-1.7, 0); c.arc(-3.5, 0, 1.8, 0, Math.PI * 2);           // eyes
+    c.moveTo(5.3, 0); c.arc(3.5, 0, 1.8, 0, Math.PI * 2);
+    c.moveTo(0, 3); c.lineTo(-1.2, 4.5); c.lineTo(1.2, 4.5); c.closePath();   // nose
+    return "evenodd";
+  } else if (id === "robot") {
+    c.rect(-8, -7, 16, 14);                                            // head
+    c.rect(-0.8, -11, 1.6, 4); c.moveTo(2, -13); c.arc(0, -13, 2, 0, Math.PI * 2);   // antenna
+    c.rect(-10.5, -3, 2.5, 6); c.rect(8, -3, 2.5, 6);                 // ears
+    c.rect(-5.5, -3.5, 3.5, 3.5); c.rect(2, -3.5, 3.5, 3.5);           // eyes
+    c.rect(-4, 2.5, 8, 1.6);                                           // mouth
+    return "evenodd";
+  } else if (id === "ninja") {
+    c.arc(0, 0, 9, 0, Math.PI * 2); c.closePath();
+    c.moveTo(-8.6, -5.5); c.lineTo(-15, -9); c.lineTo(-14, -3); c.lineTo(-8.9, -3.4); c.closePath(); // headband tails
+    c.rect(-6.5, -3, 13, 4);                                          // eye slit
+    return "evenodd";
+  } else if (id === "alien") {
+    c.ellipse(0, -1, 8.5, 10.5, 0, 0, Math.PI * 2); c.closePath();
+    c.moveTo(-1, 0); c.ellipse(-3.6, 0, 2.4, 4, 0.5, 0, Math.PI * 2);  // big eyes
+    c.moveTo(6.2, 0); c.ellipse(3.6, 0, 2.4, 4, -0.5, 0, Math.PI * 2);
+    return "evenodd";
+  } else if (id === "astro") {
+    c.arc(0, 0, 9, 0, Math.PI * 2); c.closePath();                    // helmet
+    c.rect(-12.5, -5, 3, 10);                                          // backpack
+    c.moveTo(6.5, -0.5); c.ellipse(1, -0.5, 5.5, 3.6, 0, 0, Math.PI * 2); // visor
+    return "evenodd";
+  } else if (id === "knight") {
+    c.moveTo(-8, 9); c.lineTo(-8, -4); c.arc(0, -4, 8, Math.PI, 0); c.lineTo(8, 9); c.closePath();
+    c.moveTo(0, -12); c.quadraticCurveTo(7, -17, 10, -12); c.quadraticCurveTo(5, -14, 0, -12); // plume
+    c.rect(-6, -3, 12, 2); c.rect(-1, -1, 2, 6);                       // visor slits
+    return "evenodd";
+  } else if (id === "sun") {
+    c.arc(0, 0, 6, 0, Math.PI * 2); c.closePath();
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4 + t / 6;
+      c.moveTo(Math.cos(a - 0.2) * 7.5, Math.sin(a - 0.2) * 7.5);
+      c.lineTo(Math.cos(a) * 12, Math.sin(a) * 12);
+      c.lineTo(Math.cos(a + 0.2) * 7.5, Math.sin(a + 0.2) * 7.5); c.closePath();
+    }
+  } else if (id === "butterfly") {
+    c.ellipse(-5, -4, 5.5, 4.5, -0.5, 0, Math.PI * 2); c.closePath();
+    c.ellipse(5, -4, 5.5, 4.5, 0.5, 0, Math.PI * 2); c.closePath();
+    c.ellipse(-4, 4, 3.8, 3.2, 0.5, 0, Math.PI * 2); c.closePath();
+    c.ellipse(4, 4, 3.8, 3.2, -0.5, 0, Math.PI * 2); c.closePath();
+    c.ellipse(0, 0, 1.4, 7.5, 0, 0, Math.PI * 2);
+  } else if (id === "pumpkin") {
+    c.ellipse(0, 1, 10.5, 8, 0, 0, Math.PI * 2); c.closePath();
+    c.rect(-1.2, -11, 2.4, 4);                                         // stem
+    c.moveTo(-6, -1); c.lineTo(-3, -4); c.lineTo(-1.5, -1); c.closePath();   // eyes
+    c.moveTo(6, -1); c.lineTo(3, -4); c.lineTo(1.5, -1); c.closePath();
+    c.moveTo(-6, 2); c.lineTo(-3, 4); c.lineTo(0, 2.5); c.lineTo(3, 4); c.lineTo(6, 2);   // smile
+    c.lineTo(3, 6.5); c.lineTo(0, 5); c.lineTo(-3, 6.5); c.closePath();
+    return "evenodd";
+  } else if (id === "witchhat") {
+    c.ellipse(0, 7, 13, 2.8, 0, 0, Math.PI * 2); c.closePath();
+    c.moveTo(-6.5, 6); c.lineTo(2, -6); c.lineTo(9, -11); c.lineTo(5, -4); c.lineTo(6.5, 6);
+  } else if (id === "asteroid") {
+    const radii = [10, 8, 11, 9, 10.5, 7.5, 10, 8.5, 11];
+    radii.forEach((r, k) => {
+      const a = k / radii.length * Math.PI * 2 + t / 10;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    });
+  } else if (id === "blackhole") {
+    c.arc(0, 0, 11, 0, Math.PI * 2); c.closePath();
+    c.moveTo(5, 0); c.arc(0, 0, 5, 0, Math.PI * 2); c.closePath();
+    for (let k = 0; k < 3; k++) {                                      // swirling gaps
+      const a = k * 2.094 + t / 4;
+      c.moveTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5);
+      c.arc(0, 0, 6.5, a, a + 0.9); c.arc(0, 0, 8, a + 0.9, a, true); c.closePath();
+    }
+    return "evenodd";
+  } else if (id === "shield") {
+    c.moveTo(0, -10); c.lineTo(9, -7); c.lineTo(8, 3); c.quadraticCurveTo(5, 9, 0, 11);
+    c.quadraticCurveTo(-5, 9, -8, 3); c.lineTo(-9, -7); c.closePath();
+    c.rect(-1, -6, 2, 12); c.rect(-5, -2, 4, 2); c.rect(1, -2, 4, 2);  // cross
+    return "evenodd";
+  } else if (id === "spear") {
+    c.rect(-15, -1, 21, 2);
+    c.moveTo(18, 0); c.lineTo(5, -4.5); c.lineTo(7.5, 0); c.lineTo(5, 4.5);
+  } else if (id === "paper") {
+    c.moveTo(15, 0); c.lineTo(-12, -9); c.lineTo(-4, 0); c.lineTo(-12, 5);
+  } else if (id === "axe") {
+    c.rect(-14, -1.5, 22, 3);
+    c.moveTo(3, -1.5); c.lineTo(7, -11); c.quadraticCurveTo(17, 0, 7, 11); c.lineTo(3, 1.5);
+  } else if (id === "bomb") {
+    c.arc(0, 2, 8.5, 0, Math.PI * 2); c.closePath();
+    c.rect(-1.8, -9, 3.6, 4);
+    c.moveTo(5, -11); c.arc(3, -11, 2 + Math.sin(t) * 0.8, 0, Math.PI * 2);   // spark
+  } else if (id === "hexstar") {
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2 + t / 5, r = k % 2 ? 4 : 11;
+      c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+  } else if (id === "eye") {
+    c.moveTo(-12, 0); c.quadraticCurveTo(0, -11, 12, 0); c.quadraticCurveTo(0, 11, -12, 0); c.closePath();
+    c.moveTo(4.5, 0); c.arc(0, 0, 4.5, 0, Math.PI * 2); c.closePath();   // iris (hole)
+    c.moveTo(2, 0); c.arc(0, 0, 2, 0, Math.PI * 2);                      // pupil
+    return "evenodd";
+  } else if (id === "hammer") {
+    c.rect(-14, -1.5, 18, 3);
+    c.rect(3, -8, 9, 16);
+  } else if (id === "feather") {
+    c.moveTo(14, 0); c.quadraticCurveTo(2, -9, -10, -2.5); c.lineTo(-13, 0); c.lineTo(-10, 2.5);
+    c.quadraticCurveTo(2, 9, 14, 0); c.closePath();
+    c.rect(-17, -0.7, 9, 1.4);
+  } else if (id === "prism") {
+    c.moveTo(16, 0); c.lineTo(2, -9); c.lineTo(-12, -4); c.lineTo(-8, 0); c.lineTo(-12, 4); c.lineTo(2, 9); c.closePath();
+    c.moveTo(6, 0); c.lineTo(1, -3.5); c.lineTo(-4, 0); c.lineTo(1, 3.5); c.closePath();
+    return "evenodd";
+  } else if (id === "flame") {
+    const f = Math.sin(t * 1.5) * 1.5;   // flickers
+    c.moveTo(0, -12 - f); c.quadraticCurveTo(11, -2, 7, 5); c.quadraticCurveTo(4, 11, 0, 11);
+    c.quadraticCurveTo(-6, 11, -7.5, 4); c.quadraticCurveTo(-8, -3, -2, -7 + f);
+    c.quadraticCurveTo(-1, -2, 1, -2); c.quadraticCurveTo(2.5, -7, 0, -12 - f);
+  } else if (id === "owner") {
+    // a golden star with wings
+    for (let k = 0; k < 10; k++) {
+      const a = k / 10 * Math.PI * 2, r = k % 2 ? 4 : 9.5;
+      c.lineTo(3 + Math.cos(a) * r, Math.sin(a) * r);
+    }
+    c.closePath();
+    const flap = Math.sin(t * 0.8) * 2;
+    for (const d of [-1, 1]) {
+      c.moveTo(-6, d * 1.5); c.lineTo(-16, d * (12 + flap)); c.lineTo(-12, d * 6);
+      c.lineTo(-18, d * 5); c.lineTo(-7, d * 0.2); c.closePath();
+    }
+  } else if (id === "banhammer") {
+    c.rect(-15, -1.8, 19, 3.6);                                       // handle
+    c.moveTo(4, -11); c.lineTo(15, -11); c.lineTo(17, -8); c.lineTo(17, 8);
+    c.lineTo(15, 11); c.lineTo(4, 11); c.lineTo(2, 8); c.lineTo(2, -8); c.closePath();   // big head
+    c.moveTo(9.5, -5); c.lineTo(13, 0); c.lineTo(9.5, 5); c.lineTo(6, 0); c.closePath(); // ruby gem (hole)
+    return "evenodd";
+  } else if (id === "vortex") {
+    for (let k = 0; k < 3; k++) {                       // three spinning blades
+      const a = k * 2.094 + t / 2, co = Math.cos(a), si = Math.sin(a);
+      const P = (x, y) => [x * co - y * si, x * si + y * co];
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(...P(6, -8), ...P(12, 0));
+      c.quadraticCurveTo(...P(7, 2), 0, 0);
+    }
+    c.moveTo(3.5, 0); c.arc(0, 0, 3.5, 0, Math.PI * 2);
+  } else if (id === "planet") {
+    c.arc(0, 0, 7, 0, Math.PI * 2); c.closePath();
+    c.moveTo(14, 0); c.ellipse(0, 0, 14, 4.5, -0.35, 0, Math.PI * 2); c.closePath();
+    c.moveTo(10.5, 0); c.ellipse(0, 0, 10.5, 2.6, -0.35, 0, Math.PI * 2); c.closePath();
+    return "evenodd";
+  } else if (id === "gem") {
+    c.moveTo(-11, -3); c.lineTo(-6, -10); c.lineTo(6, -10); c.lineTo(11, -3); c.lineTo(0, 11);
+  }
+  c.closePath();
+  return "nonzero";
+}
+
+// draws the ship with a skin and a colour (used in the game and in the menu)
+function drawShip(c, x, y, skin, color, angle) {
+  c.save();
+  c.translate(x, y);
+  // the UFO and crown stay upright, the others point where they fly
+  if (!UPRIGHT.includes(skin.id)) c.rotate(angle);
+  c.scale(SHIP_SIZE, SHIP_SIZE);
+  if (color.type === "glitch") {
+    // glitch: green most of the time, but sometimes it jumps and turns black
+    const glitching = glitchNoise(1) < 0.3;
+    if (glitching) {
+      c.translate((glitchNoise(2) - 0.5) * 8, (glitchNoise(3) - 0.5) * 4);
+      c.fillStyle = "#000"; c.strokeStyle = GLITCH_GREEN; c.lineWidth = 1.5;
+      c.shadowColor = GLITCH_GREEN; c.shadowBlur = 10;
+      const rule = shipPath(c, skin.id); c.fill(rule); c.stroke();
+      // broken pieces next to the ship
+      c.fillStyle = GLITCH_GREEN;
+      for (let k = 0; k < 3; k++) c.fillRect((glitchNoise(4 + k) - 0.5) * 30, (glitchNoise(7 + k) - 0.5) * 20, 3 + glitchNoise(10 + k) * 8, 2);
+    } else {
+      c.fillStyle = GLITCH_GREEN; c.shadowColor = GLITCH_GREEN; c.shadowBlur = 15;
+      c.fill(shipPath(c, skin.id));
+      // a black line cuts through the ship now and then
+      if (glitchNoise(5) < 0.4) { c.fillStyle = "#000"; c.shadowBlur = 0; c.fillRect(-15, (glitchNoise(6) - 0.5) * 12, 30, 2); }
+    }
+  } else if (color.type === "chromatic") {
+    // chromatic: three glowing copies in every colour circle around the ship,
+    // then a shining white core on top. The glow pulses bigger and smaller.
+    const t = Date.now();
+    const pulse = 20 + Math.sin(t / 200) * 10;
+    c.globalCompositeOperation = "lighter";
+    for (let k = 0; k < 3; k++) {
+      const hue = (t / 6 + k * 120) % 360;
+      const a = t / 180 + k * 2.094;
+      c.save(); c.translate(Math.cos(a) * 2.5, Math.sin(a) * 2.5);
+      c.fillStyle = `hsl(${hue}, 100%, 60%)`; c.shadowColor = c.fillStyle; c.shadowBlur = pulse;
+      c.fill(shipPath(c, skin.id));
+      c.restore();
+    }
+    c.globalCompositeOperation = "source-over";
+    c.fillStyle = "#fff"; c.shadowColor = `hsl(${(t / 6) % 360}, 100%, 70%)`; c.shadowBlur = pulse;
+    c.globalAlpha = 0.75 + Math.sin(t / 120) * 0.25;           // shimmering shine
+    c.fill(shipPath(c, skin.id));
+    c.globalAlpha = 1;
+  } else if (color.type === "admin") {
+    const col = paint(color);
+    c.fillStyle = col; c.shadowColor = "#ff1744"; c.shadowBlur = 22 + Math.sin(Date.now() / 160) * 10;
+    c.fill(shipPath(c, skin.id));
+  } else if (color.type === "owner") {
+    const col = ownerColor(0);
+    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 24 + Math.sin(Date.now() / 180) * 12;   // pulsing glow
+    c.fill(shipPath(c, skin.id));
+    c.fillStyle = "#ffffff"; c.globalAlpha = 0.25 + 0.25 * Math.sin(Date.now() / 140);           // sparkly sheen
+    c.shadowBlur = 0; c.fill(shipPath(c, skin.id)); c.globalAlpha = 1;
+  } else {
+    const col = paint(color);
+    c.fillStyle = col; c.shadowColor = col; c.shadowBlur = 15;
+    c.fill(shipPath(c, skin.id));
+  }
+  // exact blue outline around the skin, so it is easy to see
+  c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+  shipPath(c, skin.id);
+  c.lineJoin = "round"; c.shadowBlur = 0;
+  c.strokeStyle = OUTLINE_COLOR; c.lineWidth = 1.5; c.stroke();
+  c.restore();
+}
+
+// draws the zig-zag trail in the chosen colour
+function drawTrail(c, pts, color, camera) {
+  c.save();
+  c.lineWidth = 4; c.lineJoin = "miter";
+  // chromatic: a wide glow in every colour with a thin white shining line inside
+  if (color.type === "glitch") { drawGlitchTrail(c, pts, camera); c.restore(); return; }
+  const layers = color.type === "chromatic" ? [[9, "glow"], [2.5, "#ffffff"]]
+               : color.type === "owner" ? [[10, null], [2.5, "#ffffff"]]
+               : color.type === "admin" ? [[9, null], [2.5, "#ffc2d1"]] : [[4, null]];
+  for (const [width, fixed] of layers) {
+    c.lineWidth = width;
+    for (let i = 1; i < pts.length; i++) {
+      const col = fixed === "glow" ? `hsl(${(Date.now() / 4 + i * 9) % 360}, 100%, 60%)` : (fixed || paint(color, i));
+      c.strokeStyle = col;
+      c.shadowColor = fixed === "#ffffff" ? (color.type === "owner" ? ownerColor(i, 0.2) : `hsl(${(Date.now() / 4 + i * 9) % 360}, 100%, 70%)`) : col;
+      c.shadowBlur = fixed === "glow" ? 22 : 14;
+      c.globalAlpha = 0.3 + 0.7 * (i / pts.length);
+      c.beginPath();
+      c.moveTo(pts[i - 1].x - camera, pts[i - 1].y);
+      c.lineTo(pts[i].x - camera, pts[i].y);
+      c.stroke();
+    }
+  }
+  c.restore();
+}
+
+// glitch trail: green, but some pieces turn black and jump sideways
+function drawGlitchTrail(c, pts, camera) {
+  for (let i = 1; i < pts.length; i++) {
+    const n = glitchNoise(i);
+    const black = n < 0.22;
+    const jump = n > 0.9 ? (glitchNoise(i + 100) - 0.5) * 14 : 0;
+    c.globalAlpha = 0.35 + 0.65 * (i / pts.length);
+    c.lineWidth = black ? 6 : 4;
+    c.strokeStyle = black ? "#000" : GLITCH_GREEN;
+    c.shadowColor = GLITCH_GREEN; c.shadowBlur = black ? 6 : 14;
+    c.beginPath();
+    c.moveTo(pts[i - 1].x - camera, pts[i - 1].y + jump);
+    c.lineTo(pts[i].x - camera, pts[i].y + jump);
+    c.stroke();
+    if (black) {   // thin green edge so the black part is still visible
+      c.lineWidth = 1; c.strokeStyle = GLITCH_GREEN; c.stroke();
+    }
+  }
+}
+
+// sparkles and glitch pixels behind the ship (called from update)
+function spawnTrailFx() {
+  // emoji particles (from the Particles tab)
+  const pfx = currentParticle();
+  if (pfx.emojis.length && state === "play" && time % 7 === 0) {
+    particles.push({ x: camX + PLAYER_X - 12, y: player.y + (Math.random() - 0.5) * 14,
+                     vx: -0.6 - Math.random() * 0.8, vy: (Math.random() - 0.5) * 0.8, life: 40 + Math.random() * 15,
+                     emoji: pfx.emojis[Math.floor(Math.random() * pfx.emojis.length)], size: 13 + Math.random() * 4 });
+  }
+  // glitch drops little green and black pixels
+  if (currentColor().type === "glitch" && state === "play" && Math.random() < 0.4) {
+    particles.push({ x: camX + PLAYER_X - Math.random() * 20, y: player.y + (Math.random() - 0.5) * 18,
+                     vx: -0.5, vy: 0, life: 10 + Math.random() * 15,
+                     color: Math.random() < 0.4 ? "#000" : GLITCH_GREEN, pixel: true });
+  }
+  // owner gold leaves golden sparkles
+  if (currentColor().type === "owner" && state === "play" && Math.random() < 0.3) {
+    particles.push({ x: camX + PLAYER_X - 10 + Math.random() * 4, y: player.y + (Math.random() - 0.5) * 10,
+                     vx: -1 - Math.random() * 1.5, vy: (Math.random() - 0.5) * 1, life: 18 + Math.random() * 12,
+                     color: Math.random() < 0.3 ? "#ffffff" : ownerColor(0), sparkle: true, small: true });
+  }
+  // ruby flame: little red embers that float up
+  if (currentColor().type === "admin" && state === "play" && Math.random() < 0.4) {
+    particles.push({ x: camX + PLAYER_X - 10 + Math.random() * 4, y: player.y + (Math.random() - 0.5) * 8,
+                     vx: -1 - Math.random(), vy: -0.6 - Math.random() * 0.8, life: 18 + Math.random() * 12,
+                     color: Math.random() < 0.3 ? "#ffb3c1" : "#ff1744", sparkle: true, small: true });
+  }
+  // galaxy leaves tiny white and purple stars
+  if (currentColor().type === "galaxy" && state === "play" && Math.random() < 0.35) {
+    particles.push({ x: camX + PLAYER_X - 10, y: player.y + (Math.random() - 0.5) * 14,
+                     vx: -1 - Math.random(), vy: (Math.random() - 0.5) * 0.8, life: 20 + Math.random() * 15,
+                     color: Math.random() < 0.5 ? "#ffffff" : "#c58bff", sparkle: true, small: true });
+  }
+  // chromatic leaves little sparkles in every colour
+  if (currentColor().type === "chromatic" && state === "play" && Math.random() < 0.5) {
+    particles.push({ x: camX + PLAYER_X - 6 + Math.random() * 6, y: player.y + (Math.random() - 0.5) * 14,
+                     vx: -1 - Math.random() * 1.5, vy: (Math.random() - 0.5) * 1.5, life: 25 + Math.random() * 15,
+                     color: `hsl(${Math.random() * 360}, 100%, 70%)`, sparkle: true });
+  }
+}
+
+function drawOrbs() {
+  for (const o of orbs) {
+    if (o.taken) continue;
+    ctx.save();
+    ctx.translate(o.x - camX, o.y + Math.sin(time / 15 + o.x) * 3);
+    ctx.scale(Math.cos(time / 20 + o.x) * 0.4 + 0.8, 1);           // spinning look
+    ctx.shadowColor = "#7ff6ff"; ctx.shadowBlur = 16; ctx.fillStyle = "#7ff6ff";
+    ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(8, 0); ctx.lineTo(0, 10); ctx.lineTo(-8, 0); ctx.fill();
+    ctx.fillStyle = "#ffffff"; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(4, 0); ctx.lineTo(0, 5); ctx.lineTo(-4, 0); ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawPlayer() {
+  drawTrail(ctx, trail, currentColor(), camX);
+  if (ghost > 0 && Math.floor(ghost / 5) % 2) return;   // blink while safe
+  if (state !== "dead") drawShip(ctx, PLAYER_X, player.y, currentSkin(), currentColor(), Math.atan2(player.vy, SPEED));
+}
+
+function drawParticles() {
+  for (const p of particles) {
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = Math.min(1, p.life / 30);
+    if (p.sparkle) {           // a little twinkling star
+      const x = p.x - camX, sz = (1 + (p.life % 10) / 3) * (p.small ? 0.5 : 1);
+      ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+      ctx.fillRect(x - sz * 2, p.y - 0.75, sz * 4, 1.5);
+      ctx.fillRect(x - 0.75, p.y - sz * 2, 1.5, sz * 4);
+    } else if (p.emoji) {      // emoji particles: float behind you and fade out
+      ctx.globalAlpha = Math.min(1, p.life / 25);
+      ctx.font = `${p.size}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(p.emoji, p.x - camX, p.y);
+      ctx.textBaseline = "alphabetic";
+    } else if (p.shard) {      // little glowing diamond shards
+      ctx.save(); ctx.translate(p.x - camX, p.y); ctx.rotate(p.spin + p.life * 0.15);
+      ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(0, -2.2); ctx.lineTo(1.4, 0); ctx.lineTo(0, 2.2); ctx.lineTo(-1.4, 0); ctx.fill();
+      ctx.restore();
+    } else if (p.pixel) {      // glitch pixels: small blocky squares
+      ctx.globalAlpha = 1;
+      ctx.fillRect(Math.round(p.x - camX), Math.round(p.y), 4 + (p.life % 3) * 2, 3);
+    } else {
+      ctx.fillRect(p.x - camX - 2, p.y - 2, 4, 4);
+    }
+  }
+  ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+}
+
+function text(str, x, y, size, color = "#fff", align = "center") {
+  ctx.font = `bold ${size}px sans-serif`; ctx.textAlign = align; ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+}
+
+function levelProgress() {
+  return Math.min(1, Math.max(0, (camX + PLAYER_X) / ends[level]));
+}
+
+// player name in the game; the owner gets an OWNER tag and a blue checkmark
+function drawNameTag(right, y) {
+  let x = right;
+  const tags = [];
+  if (save.owner) tags.push({ label: "OWNER", bg: "#ffc93d", fg: "#3a2400", check: "#1d9bf0" });
+  if (save.admin) tags.push({ label: "ADMIN", bg: "#e0115f", fg: "#ffffff", check: "#e0115f" });
+  for (const tg of tags.reverse()) {        // drawn from the right to the left
+    // checkmark circle
+    ctx.fillStyle = tg.check; ctx.shadowColor = tg.check; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.arc(x - 8, y - 5, 8, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x - 12, y - 5); ctx.lineTo(x - 9, y - 2); ctx.lineTo(x - 4, y - 8); ctx.stroke();
+    ctx.lineCap = "butt";
+    x -= 22;
+    // the tag
+    ctx.font = "bold 11px sans-serif";
+    const tw = ctx.measureText(tg.label).width + 10;
+    ctx.fillStyle = tg.bg; ctx.fillRect(x - tw, y - 13, tw, 16);
+    ctx.fillStyle = tg.fg; ctx.textAlign = "right"; ctx.fillText(tg.label, x - 5, y);
+    x -= tw + 6;
+  }
+  text(nameIcon(save) + " " + save.name, x, y, 14, "#ccc", "right");
+}
+
+function drawHUD(z) {
+  // level name and diamonds on the right (the Home button is on the left)
+  text(tutorialMode ? "Tutorial" : levelName(level), W - 14, 28, 18, z.wall, "right");
+  text("💎 " + save.orbs, W - 14, 54, 18, "#7ff6ff", "right");
+  drawNameTag(W - 14, 78);
+  // progress bar for this level
+  const progress = levelProgress();
+  ctx.fillStyle = "rgba(255,255,255,0.15)"; ctx.fillRect(W / 2 - 150, 16, 300, 8);
+  ctx.fillStyle = z.wall; ctx.fillRect(W / 2 - 150, 16, 300 * progress, 8);
+  text(Math.floor(progress * 100) + "%", W / 2, 44, 14, "#fff");
+
+  if (practice && state === "play") {
+    text("🧪 PRACTICE  ·  💀 " + practiceDeaths, W / 2, H - 18, 18, "#7dff3d");
+    if (freeze > 0) {
+      ctx.shadowColor = "#7dff3d"; ctx.shadowBlur = 20;
+      text("Respawning...", W / 2, H / 2 - 60, 34, "#7dff3d");
+      ctx.shadowBlur = 0;
+    }
+  }
+  if (tutorialMode && state === "play") {
+    const x = camX + PLAYER_X;
+    let tip = TUTORIAL_TIPS[0];
+    for (const t of TUTORIAL_TIPS) if (x >= t.from) tip = t;
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(0, H - 64, W, 50);
+    text(tip.text, W / 2, H - 31, 24, "#fff");
+    if (oops > 0) {
+      ctx.shadowColor = "#ff3d81"; ctx.shadowBlur = 20;
+      text("Oops! Try again 💪", W / 2, H / 2 - 60, 36, "#ff3d81");
+      ctx.shadowBlur = 0;
+    }
+  }
+  if (banner.timer > 0 && state === "play") {
+    ctx.globalAlpha = Math.min(1, banner.timer / 30);
+    ctx.shadowColor = z.wall; ctx.shadowBlur = 25;
+    text(banner.text, W / 2, H / 2 + 20, 60, z.wall);
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  }
+}
+
+// ---------- Home screen background: a neon sunset with a moving grid ----------
+let homeTime = 0;
+let lastHolding = false;
+const HOME_SPEED = 0.55;   // how fast the home screen moves (1 = game speed, smaller = slower)
+const STARS = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.6, s: Math.random() * 1.6 + 0.4, p: Math.random() * 6 }));
+const MOUNTAINS = [0, 60, 30, 95, 50, 120, 70, 40, 100, 55, 85, 20, 0];
+
+// home screen colours: World 1 = neon synthwave, World 2 (once you reach it) = Inferno Core lava
+const HOME_THEMES = [
+  { sky: ["#05021a", "#2a0845", "#ff3d81"], sun: ["#ffe03d", "#ff6a3d", "#ff3dd5"], sunGlow: "#ff6a3d", stripe: "#2a0845",
+    mount: "#1a0630", mountLine: "#ff3dd5", ground: "#0d0220", grid: "#00e5ff", embers: false },
+  { sky: ["#0a0000", "#3d0600", "#ff4a00"], sun: ["#fff3a0", "#ff8c1a", "#d10000"], sunGlow: "#ff3d00", stripe: "#3d0600",
+    mount: "#1f0300", mountLine: "#ff6a00", ground: "#140100", grid: "#ff5a00", embers: true },
+];
+function homeTheme() { return HOME_THEMES[save.levelsDone >= LEVELS_PER_WORLD ? 1 : 0]; }
+// glowing embers that float up (World 2 look)
+function drawEmbers(t, count, alpha) {
+  for (let i = 0; i < count; i++) {
+    const a = (i * 0.6180339) % 1, b = (i * 0.3819661 + 0.17) % 1;
+    const x = (a * W + Math.sin(t / 30 + i) * 12 + t * 0.15) % W;
+    const y = H - ((b * H + t * (0.6 + a * 0.9)) % (H + 20));
+    ctx.globalAlpha = alpha * (0.5 + 0.5 * Math.sin(t / 10 + i));
+    ctx.fillStyle = i % 3 ? "#ff8c1a" : "#ffd23f";
+    ctx.fillRect(x, y, 1.5 + (i % 3), 1.5 + (i % 3));
+  }
+  ctx.globalAlpha = 1;
+}
+
+// World 2 home screen: a sunset over the ocean
+const CLOUDS = [
+  { x: 80, y: 70, w: 170, s: 0.10 }, { x: 420, y: 45, w: 220, s: 0.07 }, { x: 650, y: 110, w: 150, s: 0.13 },
+  { x: 260, y: 140, w: 120, s: 0.16 }, { x: 900, y: 85, w: 190, s: 0.09 },
+];
+function drawSunsetBackground() {
+  const t = homeTime, horizon = H * 0.62;
+  // sky: deep purple at the top, then pink, orange and gold near the sea
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, "#1b0b3a"); sky.addColorStop(0.35, "#6a1b6e"); sky.addColorStop(0.65, "#ff4f6d");
+  sky.addColorStop(0.85, "#ff9a3c"); sky.addColorStop(1, "#ffd36b");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
+  // first stars coming out at the top
+  for (const st of STARS) {
+    if (st.y > H * 0.25) continue;
+    ctx.globalAlpha = (1 - st.y / (H * 0.25)) * (0.3 + 0.5 * Math.abs(Math.sin(t / 40 + st.p)));
+    ctx.fillStyle = "#fff"; ctx.fillRect(st.x, st.y, st.s, st.s);
+  }
+  ctx.globalAlpha = 1;
+  // big setting sun, half under the sea, slowly pulsing glow
+  const sunR = 150, sunY = horizon + 10;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, horizon); ctx.clip();
+  const halo = ctx.createRadialGradient(W / 2, sunY, sunR * 0.6, W / 2, sunY, sunR * 2.6);
+  halo.addColorStop(0, `rgba(255,220,120,${0.55 + 0.1 * Math.sin(t / 25)})`); halo.addColorStop(1, "rgba(255,120,80,0)");
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, W, horizon);
+  const sun = ctx.createLinearGradient(0, sunY - sunR, 0, sunY);
+  sun.addColorStop(0, "#fff6c2"); sun.addColorStop(0.6, "#ffc04d"); sun.addColorStop(1, "#ff6a3d");
+  ctx.fillStyle = sun; ctx.shadowColor = "#ffb13d"; ctx.shadowBlur = 50;
+  ctx.beginPath(); ctx.arc(W / 2, sunY, sunR, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  // soft clouds drifting by, lit pink from below
+  for (const cl of CLOUDS) {
+    const x = ((cl.x + t * cl.s) % (W + cl.w * 2)) - cl.w;
+    ctx.fillStyle = "rgba(255,150,170,0.35)";
+    ctx.beginPath(); ctx.ellipse(x, cl.y, cl.w / 2, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(120,40,110,0.35)";
+    ctx.beginPath(); ctx.ellipse(x + cl.w * 0.12, cl.y - 6, cl.w / 3, 9, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // birds flapping across
+  ctx.strokeStyle = "#2a0d33"; ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+    const bx = ((i * 150 + t * 0.6) % (W + 100)) - 50, by = 90 + i * 17 + Math.sin(t / 20 + i) * 6;
+    const f = 5 * Math.sin(t / 5 + i * 2);
+    ctx.beginPath(); ctx.moveTo(bx - 8, by - f); ctx.quadraticCurveTo(bx - 3, by - 3, bx, by);
+    ctx.quadraticCurveTo(bx + 3, by - 3, bx + 8, by - f); ctx.stroke();
+  }
+  // the sea
+  const sea = ctx.createLinearGradient(0, horizon, 0, H);
+  sea.addColorStop(0, "#c2456b"); sea.addColorStop(0.4, "#5a1a5e"); sea.addColorStop(1, "#14082b");
+  ctx.fillStyle = sea; ctx.fillRect(0, horizon, W, H - horizon);
+  // shimmering sun reflection on the water
+  for (let i = 0; i < 16; i++) {
+    const y = horizon + 4 + i * i * 0.65;
+    if (y > H) break;
+    const w = (sunR * 1.6 - i * 6) * (0.75 + 0.25 * Math.sin(t / 8 + i * 1.7));
+    ctx.globalAlpha = 0.85 - i * 0.045;
+    ctx.fillStyle = i < 5 ? "#ffd36b" : "#ff9a3c";
+    ctx.fillRect(W / 2 - w / 2 + Math.sin(t / 12 + i) * 6, y, w, 2 + i * 0.25);
+  }
+  ctx.globalAlpha = 1;
+  // little waves moving toward you
+  ctx.strokeStyle = "rgba(255,180,200,0.25)"; ctx.lineWidth = 1.5;
+  for (let i = 0; i < 9; i++) {
+    const z = (i + (t * 0.01) % 1) / 9, y = horizon + (H - horizon) * z * z;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, y + Math.sin(x / 40 + t / 15 + i) * (1 + z * 3));
+    ctx.stroke();
+  }
+  // a demo wave with your skin and colour flying across the sky
+  const pts = [], headX = W * 0.78, amp = 45, period = 90;
+  for (let x = 0; x <= headX; x += 6) {
+    const u = ((x + t * SPEED) / period) % 2;
+    pts.push({ x, y: 120 + (u < 1 ? u : 2 - u) * amp * 2 - amp });
+  }
+  drawTrail(ctx, pts, currentColor(), 0);
+  const a = pts[pts.length - 1], b = pts[pts.length - 2];
+  drawShip(ctx, a.x, a.y, currentSkin(), currentColor(), Math.atan2(a.y - b.y, a.x - b.x));
+}
+
+function drawHomeBackground() {
+  if (save.levelsDone >= LEVELS_PER_WORLD) { drawSunsetBackground(); return; }   // reached World 2: sunset
+  const t = homeTime, horizon = H * 0.64, th = homeTheme();
+  // sky
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, th.sky[0]); sky.addColorStop(0.6, th.sky[1]); sky.addColorStop(1, th.sky[2]);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
+  // twinkling stars (World 1) or smoke-dimmed stars + embers (World 2)
+  for (const st of STARS) {
+    ctx.globalAlpha = (th.embers ? 0.25 : 1) * (0.4 + 0.6 * Math.abs(Math.sin(t / 40 + st.p)));
+    ctx.fillStyle = "#fff"; ctx.fillRect(st.x, st.y, st.s, st.s);
+  }
+  ctx.globalAlpha = 1;
+  // striped sun
+  const sunY = horizon - 20, sunR = 115;
+  const sun = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+  sun.addColorStop(0, th.sun[0]); sun.addColorStop(0.55, th.sun[1]); sun.addColorStop(1, th.sun[2]);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(W / 2, sunY, sunR, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = sun; ctx.shadowColor = th.sunGlow; ctx.shadowBlur = 40;
+  ctx.fillRect(W / 2 - sunR, sunY - sunR, sunR * 2, sunR * 2);
+  ctx.fillStyle = th.stripe;
+  for (let i = 0; i < 7; i++) {                      // stripes slide down
+    const y = sunY - 10 + ((i * 18 + t * 0.4) % 126);
+    ctx.fillRect(W / 2 - sunR, y, sunR * 2, 2 + (y - sunY) / 14);
+  }
+  ctx.restore();
+  // mountains
+  ctx.fillStyle = th.mount; ctx.strokeStyle = th.mountLine; ctx.lineWidth = 2;
+  ctx.shadowColor = th.mountLine; ctx.shadowBlur = 10;
+  ctx.beginPath(); ctx.moveTo(0, horizon);
+  MOUNTAINS.forEach((m, i) => ctx.lineTo(i * W / (MOUNTAINS.length - 1), horizon - m * 0.7));
+  ctx.lineTo(W, horizon); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  if (th.embers) {                                   // lava glowing out of the volcano tops
+    MOUNTAINS.forEach((m, i) => {
+      if (m < 90) return;
+      const x = i * W / (MOUNTAINS.length - 1), y = horizon - m * 0.7;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 40 + 6 * Math.sin(t / 15 + i));
+      g.addColorStop(0, "rgba(255,200,60,0.9)"); g.addColorStop(1, "rgba(255,60,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(x - 50, y - 50, 100, 100);
+    });
+  }
+  // ground with a grid rushing toward you (lava in World 2)
+  ctx.fillStyle = th.ground; ctx.fillRect(0, horizon, W, H - horizon);
+  if (th.embers) {
+    const lava = ctx.createLinearGradient(0, horizon, 0, H);
+    lava.addColorStop(0, "rgba(255,90,0,0.35)"); lava.addColorStop(1, "rgba(120,0,0,0.15)");
+    ctx.fillStyle = lava; ctx.fillRect(0, horizon, W, H - horizon);
+  }
+  ctx.strokeStyle = th.grid; ctx.shadowColor = th.grid; ctx.shadowBlur = 8; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let i = -12; i <= 12; i++) {                  // lines going to the horizon
+    ctx.moveTo(W / 2 + i * 18, horizon); ctx.lineTo(W / 2 + i * 140, H);
+  }
+  for (let i = 0; i < 10; i++) {                     // lines moving toward you
+    const z = ((i + (t * 0.02) % 1) / 10);
+    const y = horizon + (H - horizon) * z * z;
+    ctx.moveTo(0, y); ctx.lineTo(W, y);
+  }
+  ctx.stroke(); ctx.shadowBlur = 0;
+  if (th.embers) drawEmbers(t, 45, 0.9);
+  // a demo wave with your skin and colour flying across the sky
+  const pts = [], headX = W * 0.78, amp = 45, period = 90;
+  for (let x = 0; x <= headX; x += 6) {
+    const u = ((x + t * SPEED) / period) % 2;
+    pts.push({ x, y: 120 + (u < 1 ? u : 2 - u) * amp * 2 - amp });
+  }
+  drawTrail(ctx, pts, currentColor(), 0);
+  const a = pts[pts.length - 1], b = pts[pts.length - 2];
+  drawShip(ctx, a.x, a.y, currentSkin(), currentColor(), Math.atan2(a.y - b.y, a.x - b.x));
+}
+
+function draw() {
+  if (state === "menu") {          // animated background behind the menus
+    drawHomeBackground();
+    return;
+  }
+  const z = zone(level);
+  ctx.save();
+  ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  drawGrid(z);
+  drawTunnel();
+  drawObstacles();
+  drawOrbs();
+  drawPlayer();
+  drawParticles();
+  ctx.restore();
+  drawHUD(z);
+
+  if (state === "dead") {
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, W, H);
+    text("CRASHED", W / 2, H / 2 - 20, 52, z.hazard);
+    text("Level " + (level + 1), W / 2, H / 2 + 25, 22);
+    if (deadTimer <= 0) text("Press to try this level again", W / 2, H / 2 + 65, 18, "#aaa");
+  }
+  if (state === "done") {
+    ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, W, H);
+    ctx.shadowColor = z.wall; ctx.shadowBlur = 25;
+    const last = !tutorialMode && !practice && level === LEVELS.length - 1;
+    const worldEnd = !tutorialMode && !practice && !last && (level + 1) % LEVELS_PER_WORLD === 0;
+    const title = practice ? "PRACTICE COMPLETE!" : tutorialMode ? "TUTORIAL COMPLETE!" : last ? "YOU BEAT ALL " + WORLDS.length + " WORLDS!"
+                : worldEnd ? "WORLD " + (worldOf(level) + 1) + " COMPLETE!" : "LEVEL " + (level % LEVELS_PER_WORLD + 1) + " COMPLETE!";
+    const sub = practice ? `💀 ${practiceDeaths} crashes. Now beat it for real!` : tutorialMode ? "You're ready. Now try Level 1!" : last ? "You are a Neon Drift master 🏆"
+              : worldEnd ? "🔓 " + WORLDS[worldOf(level) + 1].name + " is unlocked!" : "Level " + ((level + 1) % LEVELS_PER_WORLD + 1) + " is unlocked";
+    text(title, W / 2, H / 2 - 40, 44, z.wall);
+    ctx.shadowBlur = 0;
+    text(sub, W / 2, H / 2 + 5, 20, "#ccc");
+  }
+}
+
+// ---------- Main loop ----------
+// The game logic always runs 60 times per second, so it is the same
+// speed on every screen (60 Hz, 120 Hz, 144 Hz...).
+const STEP = 1000 / 60;
+let lastTime = 0, extraTime = 0;
+function loop(now) {
+  extraTime += Math.min(250, now - (lastTime || now));
+  lastTime = now;
+  while (extraTime >= STEP) { update(); extraTime -= STEP; }
+  draw();
+  drawPreviews();
+  requestAnimationFrame(loop);
+}
+resetGame(0);          // set everything up before the first frame
+checkTasks();          // unlock anything already earned
+showScreen("menu");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
