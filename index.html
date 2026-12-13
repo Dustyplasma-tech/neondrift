@@ -100,6 +100,29 @@
   #toast { position: fixed; z-index: 10; top: 100px; left: 50%; transform: translateX(-50%); background: #7dff3d;
            color: #05040f; font-weight: bold; padding: 10px 20px; border-radius: 10px;
            box-shadow: 0 0 20px #7dff3d; transition: opacity 0.4s; opacity: 0; pointer-events: none; }
+  #creditBox { position: fixed; right: 20px; bottom: 8px; text-align: right; font: 12px monospace; color: #8a8fb5; opacity: 0.85; }
+  .tabs { flex-wrap: wrap; justify-content: center; }
+  /* phones and small windows: smaller title, room for the top buttons, credits below the menu */
+  @media (max-width: 700px), (max-height: 720px) {
+    #creditBox { position: static; text-align: center; padding: 4px 10px 8px; }
+  }
+  @media (max-width: 700px) {
+    .overlay { padding-top: 62px; gap: 10px; }
+    h1 { font-size: 38px; letter-spacing: 2px; text-align: center; }
+    h2 { text-align: center; padding: 0 10px; }
+    #gemBadge { top: 10px; right: 10px; font-size: 20px; padding: 4px 10px; }
+    button { font-size: 17px; padding: 10px 22px; }
+    .sub { text-align: center; padding: 0 12px; font-size: 14px; }
+    .lbRow { gap: 6px; padding: 8px 8px; }
+    .lbRow .rank { width: 28px; font-size: 18px; }
+    .lbRow .who { font-size: 14px; }
+    #toast { top: 60px; max-width: 90vw; font-size: 14px; }
+  }
+  @media (max-height: 500px) {
+    .overlay { padding-top: 56px; gap: 8px; }
+    h1 { font-size: 34px; }
+    button { font-size: 15px; padding: 7px 18px; }
+  }
 </style>
 </head>
 <body>
@@ -108,7 +131,7 @@
 <div id="menu" class="overlay">
   <h1>NEON DRIFT</h1>
   <button id="nameBtn" class="alt" style="font-size:17px;padding:6px 18px"></button>
-  <p class="sub">Hold to fly up · Let go to fly down · 2 worlds · 20 levels</p>
+  <p class="sub">Hold to fly up · Let go to fly down · 3 worlds · 30 levels</p>
   <button id="playBtn">▶ Play</button>
   <button id="tutorialBtn" class="alt">📘 Tutorial</button>
   <button id="skinsBtn" class="alt">🎨 Skins, Colors & Particles</button>
@@ -119,7 +142,7 @@
   <button id="codeBtn" class="alt" style="font-size:14px;padding:6px 16px">🔑 Code</button>
   <button id="adminBtn" class="hidden" style="font-size:15px;padding:7px 18px;background:linear-gradient(#ff5a78,#b3001e);color:#fff">🛡️ Admin Panel</button>
   <p class="sub" id="menuInfo"></p>
-  <div style="position:fixed;right:20px;bottom:8px;text-align:right;font:12px monospace;color:#8a8fb5;opacity:0.85">
+  <div id="creditBox">
     <div style="font-style:italic">Made by Lukas, someone who has passion about Da Game.</div>
     <div id="versionTag"></div>
   </div>
@@ -255,7 +278,7 @@
   <div class="adminBox">
     <h3>🏁 Set level</h3>
     <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
-      <select id="lvWorld" class="adminIn"><option value="0">World 1</option><option value="1">World 2</option></select>
+      <select id="lvWorld" class="adminIn"><option value="0">World 1</option><option value="1">World 2</option><option value="2">World 3</option></select>
       <select id="lvNum" class="adminIn"></select>
       <button id="setLevelBtn" style="font-size:15px;padding:7px 16px">Set level</button>
     </div>
@@ -341,6 +364,10 @@ const INTRO = 500;          // calm, straight part at the start of every level
 //   World 2 only:
 //             "laser"  a beam that jumps between the top and bottom part   "slider" spike that grows and shrinks
 //             "orbit"  a saw that flies in a circle
+//   World 3 only:
+//             "crusher" roof and floor spikes that close in (always leave a hole in the middle)
+//             "spinner" a spinning laser bar     "mines" a group of saws with one way through
+//   pulse = true makes the tunnel breathe (get wider and narrower)
 const LEVELS = [
   // ===== WORLD 1 =====
   { length: 4000, gap: 250, bend: 5,  every: 650, types: ["pillar"] },
@@ -364,11 +391,23 @@ const LEVELS = [
   { length: 6500, gap: 150, bend: 14, every: 350, types: ["orbit", "slider", "double", "laser"] },
   { length: 7000, gap: 140, bend: 15, every: 330, types: ["laser", "orbit", "slider", "mover", "double"] },
   { length: 8000, gap: 130, bend: 16, every: 310, types: ["laser", "orbit", "slider", "mover", "double", "saw"] },
+  // ===== WORLD 3 ===== (unlocks after World 2)
+  { length: 5000, gap: 215, bend: 8,  every: 540, types: ["crusher", "pillar"] },
+  { length: 5000, gap: 205, bend: 9,  every: 500, types: ["spinner", "saw"] },
+  { length: 5500, gap: 200, bend: 10, every: 470, types: ["mines", "crusher"], pulse: true },
+  { length: 5500, gap: 190, bend: 11, every: 450, types: ["spinner", "crusher", "laser"] },
+  { length: 6000, gap: 180, bend: 12, every: 420, types: ["mines", "spinner", "slider"], pulse: true },
+  { length: 6000, gap: 172, bend: 13, every: 400, types: ["crusher", "orbit", "spinner", "mover"] },
+  { length: 6500, gap: 165, bend: 14, every: 380, types: ["mines", "laser", "crusher", "double"], pulse: true },
+  { length: 7000, gap: 158, bend: 15, every: 360, types: ["spinner", "mines", "slider", "orbit"], pulse: true },
+  { length: 7500, gap: 150, bend: 15, every: 345, types: ["crusher", "spinner", "mines", "laser", "mover"], pulse: true },
+  { length: 8500, gap: 145, bend: 16, every: 330, types: ["crusher", "spinner", "mines", "laser", "orbit", "slider"], pulse: true },
 ];
 const LEVELS_PER_WORLD = 10;
 const WORLDS = [
   { name: "World 1 · Neon City" },
   { name: "World 2 · Inferno Core" },
+  { name: "World 3 · Cyber Void" },
 ];
 function worldOf(i) { return Math.floor(i / LEVELS_PER_WORLD); }
 function levelName(i) { return `World ${worldOf(i) + 1} · Level ${i % LEVELS_PER_WORLD + 1}`; }
@@ -410,12 +449,21 @@ const ZONES2 = [
   { wall: "#ffffff", bg: "#0b0b0b", hazard: "#ff3d3d" },
 ];
 
+// World 3 colours: deep space neon
+const ZONES3 = [
+  { wall: "#8f6bff", bg: "#06031a", hazard: "#3dffe0" },
+  { wall: "#3dffe0", bg: "#021214", hazard: "#ff3dd5" },
+  { wall: "#ff3dd5", bg: "#14021a", hazard: "#b6ff3d" },
+  { wall: "#5d9bff", bg: "#020a1a", hazard: "#ffb13d" },
+  { wall: "#e0e6ff", bg: "#080814", hazard: "#ff3d6e" },
+];
+
 // ---------- Saved progress ----------
 // Everything is saved in the browser, so it is still there next time.
 // Each player profile on this device has its own save.
 // ---------- Version ----------
 // Change this every time you publish a new version.
-const GAME_VERSION = "1.0.1";
+const GAME_VERSION = "1.1.0";
 
 // ---------- Online (Firebase) ----------
 // Paste the firebaseConfig from your Firebase project here to turn on the global
@@ -554,6 +602,8 @@ const COLORS = [
   { id: "ocean",     name: "Ocean",     type: "solid", value: "#3d8bff", task: "Fly 20,000 m in total", need: "distance",    goal: 20000 },
   { id: "violet",    name: "Violet",    type: "solid", value: "#b45dff", task: "Finish Level 6",        need: "levelsDone",  goal: 6 },
   { id: "rainbow",   name: "Rainbow",   type: "rainbow",                 task: "Finish Level 8",        need: "levelsDone",  goal: 8 },
+  { id: "void",      name: "Void",      type: "solid", value: "#8f6bff", task: "Finish World 3 · Level 1", need: "levelsDone", goal: 21 },
+  { id: "cyber",     name: "Cyber",     type: "solid", value: "#3dffe0", task: "Finish World 3 · Level 6", need: "levelsDone", goal: 26 },
   { id: "chromatic", name: "👑 Chromatic", type: "chromatic",            task: "🔑 Owner only",          need: "owner",       goal: 1, owner: true, secret: true },
   { id: "sunset",    name: "🎟️ Sunset",  type: "sunset",                 task: "🎟️ Code: Launch Pack",   need: "code_launch", goal: 1, secret: true },
   { id: "galaxy",    name: "🎟️ Galaxy",  type: "galaxy",                 task: "🎟️ Code: Galaxy Pack",   need: "code_galaxy", goal: 1, secret: true },
@@ -591,6 +641,9 @@ const MISSIONS = [
   { id: "m_w2lv5",    task: "Finish World 2 · Level 5",          need: "levelsDone",  goal: 15,     reward: 25 },
   { id: "m_dodge1k",  task: "Dodge 1,000 obstacles",             need: "dodged",      goal: 1000,   reward: 30 },
   { id: "m_w2",       task: "Beat all of World 2",               need: "levelsDone",  goal: 20,     reward: 60 },
+  { id: "m_w3lv1",    task: "Finish World 3 · Level 1",          need: "levelsDone",  goal: 21,     reward: 25 },
+  { id: "m_w3lv5",    task: "Finish World 3 · Level 5",          need: "levelsDone",  goal: 25,     reward: 40 },
+  { id: "m_w3",       task: "Beat all of World 3",               need: "levelsDone",  goal: 30,     reward: 100 },
 ];
 function missionDone(m) { return Number(save[m.need] || 0) >= m.goal; }
 function missionsReady() { return MISSIONS.filter(m => missionDone(m) && !save.claimed.includes(m.id)).length; }
@@ -758,8 +811,8 @@ async function syncOnline(force) {
   if (!onlineOn() || isBanned()) return;
   const fb = await fbStart(); if (!fb) return;
   const data = { pid: save.pid, name: String(save.name).slice(0, 16), diamonds: Math.min(1000000, save.orbs | 0),
-    level: Math.min(20, save.levelsDone | 0), skins: Math.min(500, skinCount(save)),
-    badge: ownerSignedIn() ? "owner" : "" };
+    level: Math.min(LEVELS.length, save.levelsDone | 0), skins: Math.min(500, skinCount(save)),
+    badge: ownerSignedIn() ? "owner" : save.admin ? "admin" : "" };
   const txt = JSON.stringify(data);
   if (!force && txt === lastSent) return;
   lastSent = txt;
@@ -779,7 +832,7 @@ async function loadGlobalBoard() {
     rows = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
   } catch (e) { console.warn(e); }
   if (want !== board || lbScope !== "global") return;            // the player switched tabs meanwhile
-  if (!rows) { list.innerHTML = `<p class="sub">Couldn't load the global leaderboard. Check your internet and try again.</p>`; return; }
+  if (!rows) { list.innerHTML = `<p class="sub">Couldn't load the leaderboard. Check your internet, or turn on a VPN if your network blocks it.</p>`; return; }
   const myId = myScoreId();
   showBoardRows(rows.map(x => ({ me: x.uid === myId,
     sv: { name: x.name, orbs: x.diamonds, levelsDone: x.level, owner: x.badge === "owner", admin: x.badge === "admin",
@@ -800,17 +853,8 @@ function showBoardRows(players) {
   });
 }
 function buildLeaderboard() {
-  const scope = document.getElementById("lbScope");
-  scope.innerHTML = "";
-  scope.classList.toggle("hidden", !onlineOn());
-  for (const [id, label] of [["global", "🌍 Global"], ["device", "📱 This device"]]) {
-    const btn = document.createElement("button");
-    btn.textContent = label; btn.className = id === lbScope ? "" : "alt";
-    btn.style.fontSize = "15px"; btn.style.padding = "8px 14px";
-    btn.onclick = () => { lbScope = id; buildLeaderboard(); };
-    scope.appendChild(btn);
-  }
-  if (!onlineOn()) lbScope = "device";
+  document.getElementById("lbScope").classList.add("hidden");   // one list: online players everywhere
+  lbScope = onlineOn() ? "global" : "device";
   const tabs = document.getElementById("lbTabs");
   tabs.innerHTML = "";
   for (const b of BOARDS) {
@@ -820,9 +864,9 @@ function buildLeaderboard() {
     btn.onclick = () => { board = b.id; buildLeaderboard(); };
     tabs.appendChild(btn);
   }
-  document.getElementById("lbNote").textContent = lbScope === "global"
-    ? "Top 50 players everywhere. Your score updates by itself when you play."
-    : "Ranks all players on this device. Add friends or family in 👤 Account to compete!";
+  document.getElementById("lbNote").innerHTML = lbScope === "global"
+    ? "Top 50 players everywhere. Your score updates by itself when you play.<br>⚠️ The leaderboard needs the internet. If it doesn't load, your network may block it (for example school Wi-Fi). Then use a VPN."
+    : "Ranks all players on this device.";
   if (lbScope === "global") { loadGlobalBoard(); return; }
   const b = BOARDS.find(x => x.id === board);
   showBoardRows(profiles.list.map(pr => ({ me: pr.id === profiles.current, sv: pr.id === profiles.current ? save : readSave(pr.id) }))
@@ -1235,6 +1279,8 @@ const PARTICLES = [
   { id: "skulls",    name: "Skulls",     emojis: ["💀", "☠️"],        task: "Finish World 2 · Level 3",      need: "levelsDone",  goal: 13 },
   { id: "party",     name: "Party",      emojis: ["🎉", "🎊", "🥳"],  task: "Finish 8 levels without crashing", need: "cleanLevels", goal: 8 },
   { id: "crowns",    name: "Crowns",     emojis: ["👑"],              task: "Beat all of World 2",           need: "levelsDone",  goal: 20 },
+  { id: "comets",    name: "Comets",     emojis: ["☄️", "💫"],         task: "Finish World 3 · Level 3",      need: "levelsDone",  goal: 23 },
+  { id: "planets",   name: "Planets",    emojis: ["🪐", "🌍", "🌙"],   task: "Beat all of World 3",           need: "levelsDone",  goal: 30 },
   { id: "rockets",   name: "🎟️ Rockets", emojis: ["🚀"],              task: "🎟️ Code: Launch Pack",          need: "code_launch", goal: 1, secret: true },
   { id: "aliens",    name: "🎟️ Aliens",  emojis: ["👽", "🛸"],        task: "🎟️ Code: Galaxy Pack",          need: "code_galaxy", goal: 1, secret: true },
   { id: "radioactive", name: "🎟️ Radioactive", emojis: ["☢️", "🧪"], task: "🎟️ Code: Toxic Pack",           need: "code_toxic",  goal: 1, secret: true },
@@ -1341,7 +1387,7 @@ function startPlaying(fromLevel, retry) {
 function levelAt(x) { return startLevel; }
 function levelStart(i) { return i === startLevel ? 0 : ends[i - 1]; }
 function zone(i) {
-  const list = worldOf(i) === 1 ? ZONES2 : ZONES;
+  const list = [ZONES, ZONES2, ZONES3][worldOf(i)] || ZONES;
   return list[i % list.length];
 }
 
@@ -1355,7 +1401,8 @@ function addColumn() {
 
   // the tunnel slowly shrinks to this level's size during the intro
   const prevGap = L > startLevel ? LEVELS[L - 1].gap : lv.gap + 40;
-  const gap = intoLevel < INTRO ? prevGap + (lv.gap - prevGap) * (intoLevel / INTRO) : lv.gap;
+  let gap = intoLevel < INTRO ? prevGap + (lv.gap - prevGap) * (intoLevel / INTRO) : lv.gap;
+  if (lv.pulse && !calm) gap *= 1 + 0.16 * Math.sin((intoLevel - INTRO) / 230);   // the tunnel breathes
 
   if (calm) {
     gen.slope = 0;
@@ -1424,6 +1471,28 @@ function addObstacle(x, center, gap, lv) {
     const r = 13, rad = Math.min(gap / 2 - r - 8, 55);
     obstacles.push({ type: "saw", x, y: center, cx: x, cy: center, rad, r, spin: 0,
                      ang: Math.random() * 6, dir: Math.random() < 0.5 ? 1 : -1 });
+  } else if (type === "crusher") {
+    // roof and floor spikes that close in together, but always leave a hole in the middle
+    const hole = Math.max(78, gap * 0.42), maxDepth = (gap - hole) / 2, minDepth = gap * 0.06, phase = Math.random() * 6;
+    for (const sd of [-1, 1]) {
+      const o = { type: "pillar", x, w: 30, side: sd, top, bot, minDepth, maxDepth, phase, y: 0, h: 0, slide: true, pair: sd > 0 };
+      if (sd < 0) o.h = top + maxDepth; else { o.y = bot - maxDepth; o.h = H; }
+      obstacles.push(o);
+    }
+  } else if (type === "spinner") {
+    // a spinning laser bar in the middle: fly above or below it
+    const len = Math.min(gap / 2 - 40, 46);
+    obstacles.push({ type: "spinner", x, cx: x, cy: center, len, ang: Math.random() * 6, dir: Math.random() < 0.5 ? 1 : -1 });
+  } else if (type === "mines") {
+    // a group of saws with one way through
+    const r = 12;
+    if (Math.random() < 0.5) {         // saws near the roof and floor, the way through is the middle
+      obstacles.push({ type: "saw", x, y: top + r + 8, r, spin: 0 });
+      obstacles.push({ type: "saw", x: x + 40, y: bot - r - 8, r, spin: 0, pair: true });
+    } else {                           // a saw in the middle, go over or under it
+      obstacles.push({ type: "saw", x, y: center, r: Math.min(18, gap * 0.12), spin: 0 });
+      obstacles.push({ type: "saw", x: x + 70, y: center + (Math.random() < 0.5 ? -1 : 1) * gap * 0.3, r, spin: 0, pair: true });
+    }
   } else if (type === "double") {
     const hole = Math.max(80, gap * 0.5);                 // the hole you fly through
     const holeTop = top + 10 + Math.random() * (gap - hole - 20);
@@ -1486,7 +1555,8 @@ document.getElementById("homeBtn").addEventListener("mousedown", e => e.stopProp
 function goToLevels() { state = "menu"; holding = false; showScreen("levels"); }
 
 const DIFFICULTY = ["Easy", "Easy", "Normal", "Normal", "Hard", "Hard", "Harder", "Insane", "Insane", "Extreme",
-                    "Hard", "Hard", "Harder", "Harder", "Insane", "Insane", "Extreme", "Extreme", "Demon", "Demon"];
+                    "Hard", "Hard", "Harder", "Harder", "Insane", "Insane", "Extreme", "Extreme", "Demon", "Demon",
+                    "Harder", "Harder", "Insane", "Insane", "Extreme", "Extreme", "Demon", "Demon", "Mega Demon", "Mega Demon"];
 let shownWorld = 0;   // which world the level screen shows
 
 function buildLevelGrid() {
@@ -1881,6 +1951,13 @@ function update() {
         o.x = o.cx + Math.cos(o.ang) * o.rad; o.y = o.cy + Math.sin(o.ang) * o.rad;
       }
       if (Math.hypot(worldX - o.x, player.y - o.y) < o.r + r - 2) { if (crash()) return; }
+    } else if (o.type === "spinner") {
+      o.ang += 0.045 * o.dir;
+      const dx = Math.cos(o.ang) * o.len, dy = Math.sin(o.ang) * o.len;
+      // distance from the player to the bar
+      const px = worldX - (o.cx - dx), py = player.y - (o.cy - dy), lx = 2 * dx, ly = 2 * dy;
+      const tt = Math.max(0, Math.min(1, (px * lx + py * ly) / (lx * lx + ly * ly)));
+      if (Math.hypot(px - tt * lx, py - tt * ly) < r + 3) { if (crash()) return; }
     } else if (o.type === "laser") {
       const t = (time + o.phase) % 140;
       o.upper = t < 70;                 // 70 frames on the top part, 70 frames on the bottom part
@@ -1897,7 +1974,7 @@ function update() {
       if (Math.hypot(worldX - cx, player.y - cy) < r - 1) { if (crash()) return; }
     }
     // count obstacles you got past (for the "Dodge" task)
-    const right = o.type === "saw" ? (o.rad ? o.cx + o.rad + o.r : o.x + o.r) : o.x + o.w;
+    const right = o.type === "spinner" ? o.cx + o.len : o.type === "saw" ? (o.rad ? o.cx + o.rad + o.r : o.x + o.r) : o.x + o.w;
     if (!o.passed && worldX > right) { o.passed = true; if (!o.pair && !practice) save.dodged++; }
   }
   if (time % 60 === 0) checkTasks();
@@ -2017,6 +2094,19 @@ function drawObstacles() {
       ctx.setLineDash([6, 6]); ctx.strokeStyle = z.hazard; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x, offY1); ctx.lineTo(x, offY2); ctx.stroke();
       ctx.setLineDash([]); ctx.globalAlpha = 1;
+      continue;
+    }
+    if (o.type === "spinner") {
+      const dx = Math.cos(o.ang) * o.len, dy = Math.sin(o.ang) * o.len;
+      ctx.globalAlpha = 0.2; ctx.strokeStyle = z.hazard; ctx.lineWidth = 2; ctx.setLineDash([4, 6]);
+      ctx.beginPath(); ctx.arc(x, o.cy, o.len, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      ctx.strokeStyle = z.hazard; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.shadowBlur = 22;
+      ctx.beginPath(); ctx.moveTo(x - dx, o.cy - dy); ctx.lineTo(x + dx, o.cy + dy); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x - dx, o.cy - dy); ctx.lineTo(x + dx, o.cy + dy); ctx.stroke();
+      ctx.lineCap = "butt"; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x, o.cy, 7, 0, Math.PI * 2); ctx.fill();
       continue;
     }
     if (o.rad) {        // faint circle showing where the orbit saw flies
@@ -2767,7 +2857,7 @@ function draw() {
   if (state === "dead") {
     ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.fillRect(0, 0, W, H);
     text("CRASHED", W / 2, H / 2 - 20, 52, z.hazard);
-    text("Level " + (level + 1), W / 2, H / 2 + 25, 22);
+    text(tutorialMode ? "Tutorial" : levelName(level), W / 2, H / 2 + 25, 22);
     if (deadTimer <= 0) text("Press to try this level again", W / 2, H / 2 + 65, 18, "#aaa");
   }
   if (state === "done") {
