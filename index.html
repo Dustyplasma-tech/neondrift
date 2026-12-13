@@ -462,7 +462,7 @@ const ZONES3 = [
 // Each player profile on this device has its own save.
 // ---------- Version ----------
 // Change this every time you publish a new version.
-const GAME_VERSION = "1.1.2";
+const GAME_VERSION = "1.1.3";
 
 // ---------- Online (Firebase) ----------
 // Paste the firebaseConfig from your Firebase project here to turn on the global
@@ -845,14 +845,17 @@ async function loadGlobalBoard() {
     await syncOnline();
     const fb = await fbStart();
     const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "scores"), fb.F.orderBy(BOARD_COLS[board], "desc"), fb.F.limit(100)));
-    // the same player on two devices has two entries: show only their best one (and any badge they have)
-    const seen = new Map();
+    // the same player on two devices has two entries: show only the newest one (and any badge they have)
+    const seen = new Map(), ms = x => (x.t && x.t.toMillis ? x.t.toMillis() : 0);
     for (const d of snap.docs) {
       const x = { uid: d.id, ...d.data() }, old = seen.get(x.pid);
-      if (!old) seen.set(x.pid, x);
-      else if (!old.badge && x.badge) old.badge = x.badge;
+      if (!old) { seen.set(x.pid, x); continue; }
+      const newer = ms(x) > ms(old) ? x : old;
+      newer.badge = newer.badge || (newer === x ? old.badge : x.badge);
+      seen.set(x.pid, newer);
     }
-    rows = [...seen.values()].slice(0, 50);
+    const col = BOARD_COLS[board];
+    rows = [...seen.values()].sort((a, b) => (b[col] || 0) - (a[col] || 0)).slice(0, 50);
   } catch (e) { console.warn(e); }
   if (want !== board || lbScope !== "global") return;            // the player switched tabs meanwhile
   if (!rows) { list.innerHTML = `<p class="sub">Couldn't load the leaderboard. Check your internet, or turn on a VPN if your network blocks it.</p>`; return; }
