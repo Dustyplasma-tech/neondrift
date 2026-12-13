@@ -184,6 +184,7 @@
 <div id="account" class="overlay hidden">
   <h2>👤 Account</h2>
   <p class="sub">Players on this device. Each player has their own progress.</p>
+  <p class="sub" id="myPid"></p>
   <div id="profileList"></div>
   <div style="display:flex;gap:8px">
     <input id="newProfileInput" maxlength="16" placeholder="New player name" autocomplete="off"
@@ -191,12 +192,12 @@
     <button id="newProfileBtn" style="font-size:16px;padding:8px 16px">➕ Add player</button>
   </div>
   <h2 style="font-size:20px;margin-top:8px">💾 Save code</h2>
-  <p class="sub">Use it to move your progress to another computer or browser. Keep it secret!</p>
+  <p class="sub">Use it to move a player to another computer or browser. Loading a code adds that player here and never replaces the one playing now. Keep it secret!</p>
   <textarea id="saveCodeBox" rows="3" spellcheck="false"
             style="width:min(560px,90vw);font:12px monospace;background:#11102a;color:#cfe;border:2px solid #2a2850;border-radius:10px;padding:8px;"></textarea>
   <div style="display:flex;gap:8px">
     <button id="getCodeBtn" class="alt" style="font-size:16px;padding:8px 16px">📤 Show my save code</button>
-    <button id="loadCodeBtn" class="alt" style="font-size:16px;padding:8px 16px">📥 Load save code</button>
+    <button id="loadCodeBtn" class="alt" style="font-size:16px;padding:8px 16px">📥 Add player from save code</button>
   </div>
   <p id="accMsg" class="sub">&nbsp;</p>
   <button id="accountBackBtn" class="alt">← Back</button>
@@ -204,6 +205,11 @@
 
 <div id="adminPanel" class="overlay hidden" style="overflow-y:auto;justify-content:flex-start;padding-top:20px">
   <h2 style="color:#ff3d6e">🛡️ Admin Panel</h2>
+  <div class="adminBox" style="border-color:#ffd23f">
+    <h3 style="color:#ffd23f">✨ Invincible</h3>
+    <button id="invincibleBtn" style="font-size:15px;padding:7px 16px"></button><br>
+    <small style="color:#aaa">When it's on, you fly through walls, saws, spikes and lasers without crashing.</small>
+  </div>
   <div class="adminBox" style="border-color:#ffd23f">
     <h3 style="color:#ffd23f">🎯 Give stuff to</h3>
     <select id="giveTo" class="adminIn" style="border-color:#ffd23f;min-width:220px"></select>
@@ -218,6 +224,26 @@
         <option value="86400000">days</option><option value="604800000">weeks</option>
       </select>
     </div>
+  </div>
+  <div class="adminBox">
+    <h3>🌍 Global ban (players everywhere)</h3>
+    <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
+      <input id="gbanWho" maxlength="16" placeholder="Name or player ID" class="adminIn" style="width:170px" autocomplete="off">
+      for <input id="gbanAmount" type="number" min="1" max="999" value="1" class="adminIn" style="width:64px">
+      <select id="gbanUnit" class="adminIn">
+        <option value="60000">minutes</option><option value="3600000">hours</option>
+        <option value="86400000" selected>days</option><option value="604800000">weeks</option>
+        <option value="3153600000000">forever</option>
+      </select>
+      <button id="gbanBtn" style="font-size:15px;padding:7px 14px">🔨 Ban</button>
+    </div>
+    <div id="gbanList" style="margin:8px 0"></div>
+    <textarea id="gbanText" rows="3" readonly spellcheck="false"
+      style="width:95%;font:12px monospace;background:#1a0f22;color:#ffc2d1;border:2px solid #ff3d6e;border-radius:8px;padding:6px"></textarea><br>
+    <button id="gbanCopy" class="alt" style="font-size:14px;padding:6px 14px">📋 Copy ban list</button>
+    <div style="color:#aaa;font-size:13px;text-align:left;margin-top:6px">
+      To make it work everywhere: copy the ban list, open <b>bans.json</b> in your GitHub repository, click ✏️, replace everything with
+      the copied text and click <b>Commit changes</b>. It starts working about 2 minutes later.</div>
   </div>
   <div class="adminBox">
     <h3>🏁 Set level</h3>
@@ -401,6 +427,7 @@ if (!save.name) { save.name = "Player" + Math.floor(1000 + Math.random() * 9000)
 if (save.version !== 2) {        // older save: keep the stats, start the new skins/colors list
   save.version = 2; save.skin = "arrow"; save.color = "white"; save.unlocked = [];
 }
+if (!save.pid) save.pid = Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");   // player ID for global bans
 function store() { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
 // owner-only colours: take them away from anyone who isn't the owner
 if (!save.owner && !save.admin) {
@@ -651,12 +678,20 @@ function loadSaveCode() {
     data = JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
     if (typeof data !== "object" || typeof data.games !== "number") throw new Error();
   } catch (e) { msg.textContent = "That save code doesn't work. Paste the whole code."; return; }
-  if (loadBtn.dataset.sure !== "1") {                 // press twice, because it replaces this player's progress
-    loadBtn.dataset.sure = "1"; loadBtn.textContent = "⚠️ Replace my progress?";
-    msg.textContent = `This code is "${String(data.name || "Player").replace(/[<>&]/g, "")}" with 💎 ${data.orbs || 0}. Press again to load it.`;
+  // the code becomes its own player: the player who is playing now is never replaced
+  const name = String(data.name || "Player").replace(/[<>&]/g, "");
+  const same = profiles.list.find(pr => pr.id !== profiles.current && (readSave(pr.id).name || pr.name) === data.name);
+  if (!same && profiles.list.length >= 8) { msg.textContent = "You can have up to 8 players on one device. Delete one first."; return; }
+  if (same && loadBtn.dataset.sure !== "1") {         // a player with this name is already here: press again to update them
+    loadBtn.dataset.sure = "1"; loadBtn.textContent = "🔄 Update " + name + "?";
+    msg.textContent = `"${name}" is already a player here. Press again to update that player with this code (💎 ${data.orbs || 0}).`;
     return;
   }
-  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  const id = same ? same.id : "p" + Date.now();
+  if (!same) profiles.list.push({ id, name: data.name || "Player" });
+  localStorage.setItem("neonDriftSave:" + id, JSON.stringify(data));
+  profiles.current = id;                              // switch to the loaded player
+  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
   location.reload();
 }
 
@@ -700,24 +735,76 @@ function buildLeaderboard() {
 
 // ---------- Admin Panel (only for the owner) ----------
 // Bans work for the players on this device (there is no server).
-function isBanned() { return (save.bannedUntil || 0) > Date.now(); }
+// global bans come from bans.json next to the game on GitHub: [{"who":"NAME or ID","until":1234567890000}]
+let globalBans = [], globalBanUntil = 0;
+function banMatches(b, sv) {
+  const who = String(b.who || "").trim().toUpperCase();
+  return who && (who === String(sv.name || "").toUpperCase() || who === String(sv.pid || "").toUpperCase());
+}
+function applyGlobalBans() {
+  globalBanUntil = 0;
+  if (save.owner) return;                       // the owner can never be banned
+  for (const b of globalBans) if (banMatches(b, save) && b.until > Date.now()) globalBanUntil = Math.max(globalBanUntil, b.until);
+}
+fetch("bans.json?t=" + Date.now(), { cache: "no-store" })
+  .then(r => r.ok ? r.json() : [])
+  .then(list => {
+    globalBans = Array.isArray(list) ? list.filter(b => b && b.who && b.until) : [];
+    applyGlobalBans();
+    if (isBanned() && state !== "play") showScreen("banned");
+    if (!document.getElementById("adminPanel").classList.contains("hidden")) buildGlobalBans();
+  })
+  .catch(() => {});                             // no ban list (for example when playing from a file): nobody is banned
+function banEnd() { return Math.max(save.bannedUntil || 0, globalBanUntil); }
+function isBanned() { return banEnd() > Date.now(); }
+// owner panel: build the ban list text to paste into bans.json
+function buildGlobalBans() {
+  globalBans = globalBans.filter(b => b.until > Date.now());   // old bans are cleaned up
+  const list = document.getElementById("gbanList");
+  list.innerHTML = globalBans.length ? "" : `<small style="color:#aaa">Nobody is banned globally.</small>`;
+  for (const b of globalBans) {
+    const el = document.createElement("div"); el.className = "banRow";
+    const forever = b.until - Date.now() > 3e12 / 2;
+    el.innerHTML = `<div class="who">🔨 ${String(b.who).replace(/[<>&]/g, "")}<br><small style="color:#ff6b8a">${forever ? "Forever" : timeLeft(b.until - Date.now()) + " left"}</small></div>`;
+    const un = document.createElement("button"); un.textContent = "Unban"; un.className = "alt";
+    un.style.fontSize = "14px"; un.style.padding = "6px 12px";
+    un.onclick = () => { globalBans = globalBans.filter(x => x !== b); buildGlobalBans(); adminMsg(`✅ ${b.who} removed. Copy the list into bans.json to unban them.`); };
+    el.appendChild(un); list.appendChild(el);
+  }
+  document.getElementById("gbanText").value = JSON.stringify(globalBans.map(b => ({ who: b.who, until: b.until })));
+}
+function addGlobalBan() {
+  const who = document.getElementById("gbanWho").value.trim();
+  if (!/^[A-Za-z0-9 _-]{2,16}$/.test(who)) { adminMsg("Type the player's name or player ID."); return; }
+  if (banMatches({ who }, save)) { adminMsg("You can't ban yourself 😄"); return; }
+  const n = Math.max(1, Math.min(999, Math.floor(+document.getElementById("gbanAmount").value || 0)));
+  const unitSel = document.getElementById("gbanUnit"), unit = +unitSel.value;
+  const forever = unitSel.selectedOptions[0].text === "forever";
+  globalBans = globalBans.filter(b => String(b.who).toUpperCase() !== who.toUpperCase());
+  globalBans.push({ who, until: Date.now() + (forever ? unit : n * unit) });
+  document.getElementById("gbanWho").value = "";
+  buildGlobalBans();
+  adminMsg(`🔨 ${who} added${forever ? " forever" : ` for ${n} ${unitSel.selectedOptions[0].text}`}. Now copy the list into bans.json on GitHub.`);
+}
 function timeLeft(ms) {
   const s = Math.ceil(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
         m = Math.floor(s % 3600 / 60), sec = s % 60;
   return (d ? d + "d " : "") + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(sec).padStart(2, "0");
 }
 function updateBanTimer() {
-  const left = (save.bannedUntil || 0) - Date.now();
+  const left = banEnd() - Date.now();
   if (left <= 0) {
     if (!document.getElementById("banned").classList.contains("hidden")) { showScreen("menu"); showToast("✅ Your ban is over. Welcome back!"); }
     return;
   }
   document.getElementById("banText").textContent = `${String(save.name).replace(/[<>&]/g, "")}, an admin banned you. You can play again in:`;
-  document.getElementById("banTimer").textContent = timeLeft(left);
+  document.getElementById("banTimer").textContent = left > 3e12 / 2 ? "FOREVER" : timeLeft(left);
 }
 setInterval(updateBanTimer, 1000);
 function writeSave(id, sv) { localStorage.setItem("neonDriftSave:" + id, JSON.stringify(sv)); }
 function buildAdminPanel() {
+  updateInvincibleBtn();
+  buildGlobalBans();
   const list = document.getElementById("banList");
   list.innerHTML = "";
   const others = profiles.list.filter(pr => pr.id !== profiles.current);
@@ -764,6 +851,15 @@ function setMyGems() {
   t.sv.orbs = n; saveTarget(t);
   document.getElementById("gemCount").textContent = save.orbs;
   adminMsg(`💎 ${t.me ? "You now have" : t.who + " now has"} ${n} diamonds.`);
+}
+function updateInvincibleBtn() {
+  const b = document.getElementById("invincibleBtn");
+  b.textContent = save.invincible ? "✨ Invincible: ON" : "Invincible: OFF";
+  b.className = save.invincible ? "" : "alt";
+}
+function toggleInvincible() {
+  save.invincible = !save.invincible; store(); updateInvincibleBtn();
+  adminMsg(save.invincible ? "✨ You are invincible! Nothing can crash you." : "Invincible is off. Be careful!");
 }
 function adminMsg(t) { document.getElementById("adminMsg").textContent = t; }
 function fillLevelNums() {
@@ -1168,9 +1264,10 @@ function showScreen(id) {
   if (id === "menu") document.getElementById("adminBtn").classList.toggle("hidden", !save.owner);
   if (id === "account") {
     buildAccount();
+    document.getElementById("myPid").innerHTML = `Your player ID: <b style="color:#fff;letter-spacing:2px">${save.pid}</b>`;
     document.getElementById("saveCodeBox").value = "";
     document.getElementById("accMsg").innerHTML = "&nbsp;";
-    const lb = document.getElementById("loadCodeBtn"); lb.dataset.sure = ""; lb.textContent = "📥 Load save code";
+    const lb = document.getElementById("loadCodeBtn"); lb.dataset.sure = ""; lb.textContent = "📥 Add player from save code";
   }
   if (id === "menu") updateNameButton();
   if (id === "codes") document.getElementById("codeMsg").innerHTML = "&nbsp;";
@@ -1332,6 +1429,12 @@ document.getElementById("setLevelBtn").onclick = setMyLevel;
 document.getElementById("allItemsBtn").onclick = unlockEverything;
 document.getElementById("setGemsBtn").onclick = setMyGems;
 document.getElementById("giveItemBtn").onclick = giveItem;
+document.getElementById("invincibleBtn").onclick = toggleInvincible;
+document.getElementById("gbanBtn").onclick = addGlobalBan;
+document.getElementById("gbanCopy").onclick = () => {
+  const box = document.getElementById("gbanText"); box.select();
+  try { navigator.clipboard.writeText(box.value); adminMsg("📋 Copied! Paste it into bans.json on GitHub."); } catch (e) { adminMsg("Select the text and copy it."); }
+};
 document.getElementById("giveTo").onchange = () => { fillGiveItems(); adminMsg(""); };
 document.getElementById("bannedAccountBtn").onclick = () => showScreen("account");
 document.getElementById("lbBackBtn").onclick = () => showScreen("menu");
@@ -1341,7 +1444,7 @@ document.getElementById("loadCodeBtn").onclick = loadSaveCode;
 document.getElementById("getCodeBtn").onclick = () => {
   const box = document.getElementById("saveCodeBox");
   box.value = makeSaveCode(); box.select();
-  try { navigator.clipboard.writeText(box.value); document.getElementById("accMsg").textContent = "Copied! Paste it on the other device under 📥 Load save code."; }
+  try { navigator.clipboard.writeText(box.value); document.getElementById("accMsg").textContent = "Copied! Paste it on the other device under 📥 Add player from save code."; }
   catch (e) { document.getElementById("accMsg").textContent = "Copy this code and paste it on the other device."; }
 };
 document.getElementById("nameBtn").onclick = openNameScreen;
@@ -1579,7 +1682,10 @@ function update() {
   if (ghost > 0) { ghost--; return; }     // tutorial: safe for a moment after a hit
   const r = player.r;
   const walls = wallsAt(worldX);
-  if (player.y - r < walls.top || player.y + r > walls.bot) return crash();
+  if (player.y - r < walls.top || player.y + r > walls.bot) {
+    if (invincible()) player.y = Math.max(walls.top + r, Math.min(walls.bot - r, player.y));   // slide along the wall
+    else return crash();
+  }
 
   for (const o of obstacles) {
     if (o.type === "saw") {
@@ -1589,13 +1695,13 @@ function update() {
         o.ang += 0.035 * o.dir;
         o.x = o.cx + Math.cos(o.ang) * o.rad; o.y = o.cy + Math.sin(o.ang) * o.rad;
       }
-      if (Math.hypot(worldX - o.x, player.y - o.y) < o.r + r - 2) return crash();
+      if (Math.hypot(worldX - o.x, player.y - o.y) < o.r + r - 2) { if (crash()) return; }
     } else if (o.type === "laser") {
       const t = (time + o.phase) % 140;
       o.upper = t < 70;                 // 70 frames on the top part, 70 frames on the bottom part
       o.warn = t % 70 >= 52;            // flickers just before it switches
       const y1 = o.upper ? o.top - 30 : o.bot - o.len, y2 = o.upper ? o.top + o.len : o.bot + 30;
-      if (Math.abs(worldX - o.x) < o.w / 2 + r - 2 && player.y + r > y1 && player.y - r < y2) return crash();
+      if (Math.abs(worldX - o.x) < o.w / 2 + r - 2 && player.y + r > y1 && player.y - r < y2) { if (crash()) return; }
     } else {
       if (o.slide) {                    // sliders grow and shrink
         const depth = o.minDepth + (o.maxDepth - o.minDepth) * (0.5 + 0.5 * Math.sin(time * 0.035 + o.phase));
@@ -1603,7 +1709,7 @@ function update() {
       }
       const cx = Math.max(o.x, Math.min(worldX, o.x + o.w));
       const cy = Math.max(o.y, Math.min(player.y, o.y + o.h));
-      if (Math.hypot(worldX - cx, player.y - cy) < r - 1) return crash();
+      if (Math.hypot(worldX - cx, player.y - cy) < r - 1) { if (crash()) return; }
     }
     // count obstacles you got past (for the "Dodge" task)
     const right = o.type === "saw" ? (o.rad ? o.cx + o.rad + o.r : o.x + o.r) : o.x + o.w;
@@ -1619,7 +1725,10 @@ function burst(x, y, color, n) {
   }
 }
 
+// owner panel: invincible mode (you fly through everything)
+function invincible() { return !!(save.owner && save.invincible); }
 function crash() {
+  if (invincible()) return false;    // nothing can hurt you
   if (practice) {
     // practice: respawn right where you crashed, after a short pause
     practiceDeaths++;
@@ -1628,7 +1737,7 @@ function crash() {
     const w = wallsAt(camX + PLAYER_X);
     player.y = (w.top + w.bot) / 2;
     holding = false;
-    return;
+    return true;
   }
   if (tutorialMode) {
     // in the tutorial you don't lose: you go back to the middle and try again
@@ -1636,7 +1745,7 @@ function crash() {
     burst(camX + PLAYER_X, player.y, paint(currentColor()), 20);
     const w = wallsAt(camX + PLAYER_X);
     player.y = (w.top + w.bot) / 2;
-    return;
+    return true;
   }
   state = "dead";
   deadTimer = 35;
@@ -1647,6 +1756,7 @@ function crash() {
   checkTasks();
   burst(camX + PLAYER_X, player.y, paint(currentColor()), 40);
   showScreen(null);
+  return true;
 }
 
 // ---------- Drawing ----------
@@ -2238,6 +2348,11 @@ function drawHUD(z) {
   ctx.fillStyle = z.wall; ctx.fillRect(W / 2 - 150, 16, 300 * progress, 8);
   text(Math.floor(progress * 100) + "%", W / 2, 44, 14, "#fff");
 
+  if (invincible() && state === "play" && !practice) {
+    ctx.shadowColor = "#ffd23f"; ctx.shadowBlur = 12;
+    text("✨ INVINCIBLE ✨", W / 2, H - 18, 18, "#ffd23f");
+    ctx.shadowBlur = 0;
+  }
   if (practice && state === "play") {
     text("🧪 PRACTICE  ·  💀 " + practiceDeaths, W / 2, H - 18, 18, "#7dff3d");
     if (freeze > 0) {
