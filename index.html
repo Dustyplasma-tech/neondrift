@@ -234,8 +234,7 @@
 <div id="adminPanel" class="overlay hidden" style="overflow-y:auto;justify-content:flex-start;padding-top:20px">
   <h2 style="color:#ff3d6e">🛡️ Admin Panel</h2>
   <div class="adminBox" style="border-color:#ffd23f" id="ownerLoginBox">
-    <h3 style="color:#ffd23f">🔐 Online owner login</h3>
-    <button id="ownerLoginBtn" style="font-size:15px;padding:7px 16px">Log in with Google</button><br>
+    <h3 style="color:#ffd23f">🌍 Online owner status</h3>
     <small id="ownerLoginInfo" style="color:#aaa"></small>
   </div>
   <div class="adminBox" style="border-color:#ffd23f">
@@ -463,7 +462,7 @@ const ZONES3 = [
 // Each player profile on this device has its own save.
 // ---------- Version ----------
 // Change this every time you publish a new version.
-const GAME_VERSION = "1.1.0";
+const GAME_VERSION = "1.1.1";
 
 // ---------- Online (Firebase) ----------
 // Paste the firebaseConfig from your Firebase project here to turn on the global
@@ -489,14 +488,31 @@ function fbStart() {
     if (window.FIREBASE_EMULATOR) { Au.connectAuthEmulator(auth, "http://127.0.0.1:9099"); F.connectFirestoreEmulator(db, "127.0.0.1", 8085); }
     await auth.authStateReady();
     if (!auth.currentUser) await Au.signInAnonymously(auth);
-    FB = { Au, F, auth, db };
+    FB = { Au, F, auth, db, proof: { owner: false, admin: false } };
+    // prove to the server that this player is the owner / an admin (the server checks the secret code)
+    for (const kind of ["owner", "admin"]) {
+      const code = save[kind + "Code"];
+      if (!code || !save[kind]) continue;
+      try { await F.setDoc(F.doc(db, "proofs", auth.currentUser.uid + "_" + kind), { code }); FB.proof[kind] = true; }
+      catch (e) { console.warn("The server didn't accept the " + kind + " code", e); }
+    }
     return FB;
   })().catch(e => { console.warn("Online is not available:", e); fbStarting = null; return null; });
   return fbStarting;
 }
 // each player profile has its own leaderboard entry: <online account>_<player ID>
 function myScoreId() { return FB && FB.auth.currentUser ? FB.auth.currentUser.uid + "_" + save.pid : ""; }
-function ownerSignedIn() { return !!(FB && FB.auth.currentUser && FB.auth.currentUser.email && save.owner); }
+// after typing the owner/admin code: tell the server right away
+async function reprove() {
+  const fb = await fbStart(); if (!fb) return;
+  for (const kind of ["owner", "admin"]) {
+    if (!save[kind] || !save[kind + "Code"]) continue;
+    try { await fb.F.setDoc(fb.F.doc(fb.db, "proofs", fb.auth.currentUser.uid + "_" + kind), { code: save[kind + "Code"] }); fb.proof[kind] = true; } catch (e) {}
+  }
+  lastSent = ""; syncOnline(true);
+}
+function ownerSignedIn() { return !!(FB && FB.proof.owner && save.owner); }
+const NEED_OWNER_CODE = "Type your owner code in 🔑 Code once on this device to use online owner tools.";
 const PROFILES_KEY = "neonDriftProfiles";
 let profiles = JSON.parse(localStorage.getItem(PROFILES_KEY) || "null");
 if (!profiles) {
@@ -812,7 +828,7 @@ async function syncOnline(force) {
   const fb = await fbStart(); if (!fb) return;
   const data = { pid: save.pid, name: String(save.name).slice(0, 16), diamonds: Math.min(1000000, save.orbs | 0),
     level: Math.min(LEVELS.length, save.levelsDone | 0), skins: Math.min(500, skinCount(save)),
-    badge: ownerSignedIn() ? "owner" : save.admin ? "admin" : "" };
+    badge: ownerSignedIn() ? "owner" : FB.proof.admin && save.admin ? "admin" : "" };
   const txt = JSON.stringify(data);
   if (!force && txt === lastSent) return;
   lastSent = txt;
@@ -828,13 +844,20 @@ async function loadGlobalBoard() {
   try {
     await syncOnline();
     const fb = await fbStart();
-    const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "scores"), fb.F.orderBy(BOARD_COLS[board], "desc"), fb.F.limit(50)));
-    rows = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+    const snap = await fb.F.getDocs(fb.F.query(fb.F.collection(fb.db, "scores"), fb.F.orderBy(BOARD_COLS[board], "desc"), fb.F.limit(100)));
+    // the same player on two devices has two entries: show only their best one (and any badge they have)
+    const seen = new Map();
+    for (const d of snap.docs) {
+      const x = { uid: d.id, ...d.data() }, old = seen.get(x.pid);
+      if (!old) seen.set(x.pid, x);
+      else if (!old.badge && x.badge) old.badge = x.badge;
+    }
+    rows = [...seen.values()].slice(0, 50);
   } catch (e) { console.warn(e); }
   if (want !== board || lbScope !== "global") return;            // the player switched tabs meanwhile
   if (!rows) { list.innerHTML = `<p class="sub">Couldn't load the leaderboard. Check your internet, or turn on a VPN if your network blocks it.</p>`; return; }
   const myId = myScoreId();
-  showBoardRows(rows.map(x => ({ me: x.uid === myId,
+  showBoardRows(rows.map(x => ({ me: x.pid === save.pid,
     sv: { name: x.name, orbs: x.diamonds, levelsDone: x.level, owner: x.badge === "owner", admin: x.badge === "admin",
           unlocked: Array(Math.max(0, (x.skins || 1) - 1)).fill("skin:") } })));
   if (!rows.length) list.innerHTML = `<p class="sub">Nobody is on the global leaderboard yet. Play a level to be first!</p>`;
@@ -913,7 +936,7 @@ function buildGlobalBans() {
     const un = document.createElement("button"); un.textContent = "Unban"; un.className = "alt";
     un.style.fontSize = "14px"; un.style.padding = "6px 12px";
     un.onclick = async () => {
-      if (!ownerSignedIn()) { adminMsg("Press 🔐 Owner login first."); return; }
+      if (!ownerSignedIn()) { adminMsg(NEED_OWNER_CODE); return; }
       try { await FB.F.deleteDoc(FB.F.doc(FB.db, "bans", b.id || String(b.who).toUpperCase()));
             globalBans = globalBans.filter(x => x !== b); buildGlobalBans(); adminMsg(`✅ ${b.who} is unbanned everywhere.`); }
       catch (e) { adminMsg("Couldn't unban. Are you logged in with your owner Google account?"); }
@@ -929,7 +952,7 @@ function addGlobalBan() {
   const unitSel = document.getElementById("gbanUnit"), unit = +unitSel.value;
   const forever = unitSel.selectedOptions[0].text === "forever";
   const until = Date.now() + (forever ? unit : n * unit);
-  if (!ownerSignedIn()) { adminMsg("Press 🔐 Owner login first."); return; }
+  if (!ownerSignedIn()) { adminMsg(NEED_OWNER_CODE); return; }
   const id = who.toUpperCase();
   FB.F.setDoc(FB.F.doc(FB.db, "bans", id), { who, until }).then(() => {
     globalBans = globalBans.filter(b => String(b.who).toUpperCase() !== id).concat({ id, who, until });
@@ -1063,32 +1086,16 @@ function fillGiveItems() {
 }
 // owner: log in with Google so Firebase knows you are the owner (needed for online gifts and bans)
 function updateOwnerLogin() {
-  const box = document.getElementById("ownerLoginBox");
-  box.classList.toggle("hidden", !onlineOn());
-  const u = FB && FB.auth.currentUser;
-  document.getElementById("ownerLoginBtn").classList.toggle("hidden", !!(u && u.email));
-  document.getElementById("ownerLoginInfo").textContent = u && u.email ? `✅ Logged in as ${u.email}` : "Needed for online gifts and bans. Only you can do this.";
-}
-async function ownerLogin() {
-  const fb = await fbStart();
-  if (!fb) { adminMsg("Couldn't connect. Check your internet."); return; }
-  const provider = new fb.Au.GoogleAuthProvider();
-  try {
-    await fb.Au.linkWithPopup(fb.auth.currentUser, provider);         // keep the same online account
-  } catch (e) {
-    if (e.code !== "auth/credential-already-in-use") { adminMsg("Login didn't work: " + (e.code || e.message)); return; }
-    const cred = fb.Au.GoogleAuthProvider.credentialFromError(e);
-    try { await fb.F.deleteDoc(fb.F.doc(fb.db, "scores", myScoreId())); } catch (e2) {}   // remove the old guest score
-    await fb.Au.signInWithCredential(fb.auth, cred);
-  }
-  lastSent = ""; await syncOnline(true);
-  updateOwnerLogin();
-  adminMsg("🔐 You are logged in as the owner.");
+  document.getElementById("ownerLoginBox").classList.toggle("hidden", !onlineOn());
+  document.getElementById("ownerLoginInfo").textContent = ownerSignedIn()
+    ? "✅ The server knows you're the owner on this device. Online gifts and bans work, and you have the OWNER badge online."
+    : FB ? NEED_OWNER_CODE : "Connecting…";
+  if (!FB) fbStart().then(() => { if (!document.getElementById("adminPanel").classList.contains("hidden")) updateOwnerLogin(); });
 }
 // owner: send a gift to a player on another device
 async function sendGift(t, kind, value, label) {
   if (!/^[A-Za-z0-9 _-]{2,16}$/.test(t.who)) { adminMsg("Type the online player's name or player ID."); return; }
-  if (!ownerSignedIn()) { adminMsg("Press 🔐 Owner login first."); return; }
+  if (!ownerSignedIn()) { adminMsg(NEED_OWNER_CODE); return; }
   try {
     await FB.F.addDoc(FB.F.collection(FB.db, "gifts"), { to: t.who.toUpperCase(), kind, value: String(value), t: Date.now() });
     adminMsg(`🎁 Sent ${label} to ${t.who}! They get it the next time they open the game.`);
@@ -1189,14 +1196,19 @@ function redeemCode() {
   const msg = document.getElementById("codeMsg");
   const code = input.value.trim().toUpperCase();
   if (hashCode(code) === OWNER_CODE_HASH) {
-    if (save.owner) { msg.innerHTML = "You already have the owner rewards 👑"; return; }
-    save.owner = 1;
+    const had = save.owner && save.ownerCode === code;
+    save.owner = 1; save.ownerCode = code; store();
+    if (had) { msg.innerHTML = "You already have the owner rewards 👑"; return; }
     checkTasks();
     msg.innerHTML = `<b style="color:#ffd23f">👑 Welcome, owner!</b> You got the Owner skin and Owner Gold color.`;
+    reprove();
   } else if (hashCode(code) === ADMIN_CODE_HASH) {
-    if (save.admin) { msg.textContent = "This player is already an admin 🛡️"; input.value = ""; return; }
-    save.admin = 1; checkTasks();
+    const had = save.admin && save.adminCode === code;
+    save.admin = 1; save.adminCode = code; store();
+    if (had) { msg.textContent = "This player is already an admin 🛡️"; input.value = ""; return; }
+    checkTasks();
     msg.innerHTML = `<b style="color:#ff3d6e">🛡️ You are now an ADMIN!</b> You got the ruby red ADMIN badge, the Ban Hammer skin, the Ruby Flame color and Admin Power particles.`;
+    reprove();
   } else if (REWARD_CODES.some(rc => rc.hash === hashCode(code))) {
     const rc = REWARD_CODES.find(x => x.hash === hashCode(code));
     if (save[rc.flag]) { msg.textContent = `You already redeemed the ${rc.pack}.`; input.value = ""; return; }
@@ -1688,7 +1700,6 @@ document.getElementById("setGemsBtn").onclick = setMyGems;
 document.getElementById("giveItemBtn").onclick = giveItem;
 document.getElementById("invincibleBtn").onclick = toggleInvincible;
 document.getElementById("gbanBtn").onclick = addGlobalBan;
-document.getElementById("ownerLoginBtn").onclick = ownerLogin;
 document.getElementById("giveTo").onchange = () => { fillGiveItems(); adminMsg(""); };
 document.getElementById("bannedAccountBtn").onclick = () => showScreen("account");
 document.getElementById("lbBackBtn").onclick = () => showScreen("menu");
